@@ -11,7 +11,6 @@ All agents operating in this codebase must reference and strictly adhere to the 
 
 | Resource | File Path | Scope & Purpose |
 | :--- | :--- | :--- |
-| **Project Guidelines** | [`GEMINI.md`](file:///D:/Learn%20code/Frontend/yt-listening-timeline/GEMINI.md) | Core application principles: listening-first minimalism, surface tonal hierarchy, single-row controls, and minimal data schema (link YouTube + title + timeline). |
 | **UI Design System** | [`.agents/rules/ui-guidelines.md`](file:///D:/Learn%20code/Frontend/yt-listening-timeline/.agents/rules/ui-guidelines.md) | Surface & tonal color hierarchy, zero layout shift rules (anti-flicker), fixed card geometry, and single-row controls. |
 | **Timeline Parser Skill** | [`.agents/skills/listening-timeline/SKILL.md`](file:///D:/Learn%20code/Frontend/yt-listening-timeline/.agents/skills/listening-timeline/SKILL.md) | Specification for parsing and rendering 3-level depth timelines (`# Part`, `## Questions`, and timestamps) with 100% backward compatibility. |
 
@@ -24,7 +23,7 @@ All agents operating in this codebase must reference and strictly adhere to the 
 | `@ui-player` | `src/components/PlayerPanel.tsx` | YouTube player panel, unified single-row transport controls, audio focus mode, speed & playback mode cycling. |
 | `@ui-timeline` | `src/components/TimelinePanel.tsx`<br>`src/lib/timelineParser.ts`<br>`src/types.ts`<br>`tests/timelineParser.test.ts` | Question list, 3-level depth parser, zero layout shift card rendering, Part horizontal tabs, Section dividers, raw text editor. |
 | `@ui-layout` | `src/App.tsx`<br>`src/components/LessonHeader.tsx`<br>`src/components/Sidebar.tsx` | Main application shell, video list sidebar, surface tonal hierarchy, streamlined 2-input header (Title before Link), shortcuts modal. |
-| `@ux-critic` | Project Rules & Specs (`GEMINI.md`, `AGENTS.md`, `.agents/`) | Design review, UX feedback analysis, specification authoring, design consistency enforcement. |
+| `@ux-critic` | Project Rules & Specs (`AGENTS.md`, `.agents/`) | Design review, UX feedback analysis, specification authoring, design consistency enforcement. |
 | `@verifier` | Test runners & build scripts (`tests/`, `package.json`, `vite.config.ts`) | Typechecking (`tsc --noEmit`), unit test validation (`vitest run`), production build verification (`vite build`). |
 
 ---
