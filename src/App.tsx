@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, X, XCircle } from 'lucide-react';
+import { CheckCircle2, Keyboard, X, XCircle } from 'lucide-react';
 import { LessonHeader } from './components/LessonHeader';
 import { PlayerPanel } from './components/PlayerPanel';
-import { Sidebar, type LibraryFilter } from './components/Sidebar';
+import { Sidebar } from './components/Sidebar';
 import { TimelinePanel } from './components/TimelinePanel';
 import { useYouTubePlayer } from './hooks/useYouTubePlayer';
 import {
@@ -21,8 +21,6 @@ interface LessonDraft {
   draftKey: string;
   url: string;
   title: string;
-  group: string;
-  tagsInput: string;
   rawText: string;
   items: TimelineItem[];
   createdAt: string;
@@ -36,8 +34,6 @@ function createEmptyDraft(): LessonDraft {
     draftKey: `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     url: '',
     title: '',
-    group: '',
-    tagsInput: '',
     rawText: '',
     items: [],
     createdAt: '',
@@ -52,8 +48,6 @@ function lessonToDraft(lesson: LessonRecord): LessonDraft {
     draftKey: lesson.id,
     url: lesson.url || toCanonicalYouTubeUrl(lesson.videoId),
     title: lesson.title,
-    group: lesson.group,
-    tagsInput: lesson.tags.join(', '),
     rawText: lesson.rawText || formatTimelineToText(lesson.items),
     items: lesson.items,
     createdAt: lesson.createdAt,
@@ -73,13 +67,13 @@ function sortLessonsDesc(list: LessonRecord[]): LessonRecord[] {
 export function App() {
   const [lessons, setLessons] = useState<LessonRecord[]>([]);
   const [draft, setDraft] = useState<LessonDraft>(() => createEmptyDraft());
+  const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
   const [isDirty, setIsDirty] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>('pause');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState<LibraryFilter>({ type: 'all' });
   const [toast, setToast] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
@@ -94,14 +88,6 @@ export function App() {
     if (!videoId) return null;
     return lessons.find((l) => l.videoId === videoId && l.id !== draft.id) ?? null;
   }, [lessons, videoId, draft.id]);
-
-  const existingGroups = useMemo(
-    () =>
-      Array.from(new Set(lessons.map((l) => l.group.trim()).filter(Boolean))).sort((a, b) =>
-        a.localeCompare(b, 'vi')
-      ),
-    [lessons]
-  );
 
   const player = useYouTubePlayer({
     containerRef: playerContainerRef,
@@ -210,22 +196,11 @@ export function App() {
       targetId = `${targetId}_${Date.now().toString(36).slice(-4)}`;
     }
 
-    const tags = Array.from(
-      new Set(
-        current.tagsInput
-          .split(',')
-          .map((t) => t.trim())
-          .filter(Boolean)
-      )
-    );
-
     const payload: LessonRecord = {
       id: targetId,
       videoId: vid,
       url: current.url.trim() || toCanonicalYouTubeUrl(vid),
       title: current.title.trim() || `Video ${vid}`,
-      group: current.group.trim(),
-      tags,
       rawText: current.rawText,
       items: current.items,
       createdAt: current.createdAt || new Date().toISOString(),
@@ -244,7 +219,7 @@ export function App() {
     } catch (err) {
       setToast({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Lưu bài học thất bại',
+        text: err instanceof Error ? err.message : 'Lưu video thất bại',
       });
     } finally {
       setIsSaving(false);
@@ -272,7 +247,7 @@ export function App() {
       } catch (err) {
         setToast({
           kind: 'error',
-          text: err instanceof Error ? err.message : 'Không thể xóa bài học',
+          text: err instanceof Error ? err.message : 'Không thể xóa video',
         });
       }
     },
@@ -397,6 +372,17 @@ export function App() {
         return;
       }
 
+      if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        e.preventDefault();
+        setShowShortcutsModal((prev) => !prev);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        setShowShortcutsModal(false);
+        return;
+      }
+
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (e.code === 'Space' || e.key === ' ') {
@@ -435,46 +421,35 @@ export function App() {
         isLoading={isLoading}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        selectedFilter={selectedFilter}
-        onFilterChange={setSelectedFilter}
         onSelectLesson={handleSelectLesson}
         onNewLesson={handleNewLesson}
         onRefresh={() => void loadLibrary(false)}
         onDeleteLesson={(id) => void handleDeleteLesson(id)}
       />
 
-      <main className="flex-1 flex flex-col min-w-0 min-h-0">
+      <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-slate-100 overflow-hidden">
         <LessonHeader
           url={draft.url}
           videoId={videoId}
           title={draft.title}
-          group={draft.group}
-          tagsInput={draft.tagsInput}
-          existingGroups={existingGroups}
           duplicateLesson={duplicateLesson}
           isDirty={isDirty}
           isSaving={isSaving}
           isSavedOnDisk={draft.isSavedOnDisk}
+          onOpenShortcuts={() => setShowShortcutsModal(true)}
           onUrlChange={handleUrlChange}
           onTitleChange={(title) => {
             setDraft((prev) => ({ ...prev, title }));
-            setIsDirty(true);
-          }}
-          onGroupChange={(group) => {
-            setDraft((prev) => ({ ...prev, group }));
-            setIsDirty(true);
-          }}
-          onTagsInputChange={(tagsInput) => {
-            setDraft((prev) => ({ ...prev, tagsInput }));
             setIsDirty(true);
           }}
           onOpenDuplicate={handleSelectLesson}
           onSave={() => void handleSave()}
         />
 
-        <div className="flex-1 min-h-0 p-4 overflow-y-auto lg:overflow-hidden">
-          <div className="h-full grid grid-cols-1 lg:grid-cols-[minmax(360px,460px)_1fr] gap-4 items-start lg:items-stretch">
-            <div className="lg:overflow-y-auto lg:max-h-full">
+        {/* Khung học tập chính: Surface Hierarchy trên nền bg-slate-100 */}
+        <div className="flex-1 min-h-0 p-3 sm:p-4 overflow-hidden">
+          <div className="h-full grid grid-cols-1 lg:grid-cols-[minmax(380px,460px)_1fr] gap-4 items-stretch">
+            <div className="h-full overflow-y-auto lg:overflow-hidden">
               <PlayerPanel
                 containerRef={playerContainerRef}
                 videoId={videoId}
@@ -499,7 +474,7 @@ export function App() {
               />
             </div>
 
-            <div className="min-h-[340px] lg:min-h-0 lg:h-full flex flex-col">
+            <div className="h-full overflow-hidden flex flex-col">
               <TimelinePanel
                 lessonKey={draft.draftKey}
                 items={draft.items}
@@ -520,13 +495,106 @@ export function App() {
         </div>
       </main>
 
+      {/* Modal Bảng tra cứu phím tắt (Surface Card) */}
+      {showShortcutsModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
+          onClick={() => setShowShortcutsModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <Keyboard className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Phím tắt luyện nghe</h3>
+                  <p className="text-xs text-slate-500 font-medium">Thao tác nhanh không cần rời tay khỏi phím</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowShortcutsModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 text-sm text-slate-700">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                <span className="font-medium text-xs text-slate-700">Phát / Tạm dừng</span>
+                <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
+                  Space
+                </kbd>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                <span className="font-medium text-xs text-slate-700">Nghe lại câu hiện tại</span>
+                <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
+                  R
+                </kbd>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                <span className="font-medium text-xs text-slate-700">Bật / Tắt lặp lại câu</span>
+                <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
+                  L
+                </kbd>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                <span className="font-medium text-xs text-slate-700">Chuyển câu Trước / Sau</span>
+                <div className="flex items-center gap-1">
+                  <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
+                    ↑
+                  </kbd>
+                  <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
+                    ↓
+                  </kbd>
+                </div>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                <span className="font-medium text-xs text-slate-700">Tua lùi / tiến 3 giây</span>
+                <div className="flex items-center gap-1">
+                  <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
+                    ←
+                  </kbd>
+                  <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
+                    →
+                  </kbd>
+                </div>
+              </div>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                <span className="font-medium text-xs text-slate-700">Lưu video</span>
+                <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
+                  Ctrl + S
+                </kbd>
+              </div>
+            </div>
+
+            <div className="pt-1 text-right">
+              <button
+                type="button"
+                onClick={() => setShowShortcutsModal(false)}
+                className="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+              >
+                Đã hiểu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-lg shadow-lg border text-xs font-medium ${
+          className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-xl shadow-xl text-xs font-medium ${
             toast.kind === 'success'
-              ? 'bg-emerald-950 text-emerald-50 border-emerald-800'
-              : 'bg-rose-950 text-rose-50 border-rose-800'
+              ? 'bg-emerald-950 text-emerald-50'
+              : 'bg-rose-950 text-rose-50'
           }`}
         >
           {toast.kind === 'success' ? (

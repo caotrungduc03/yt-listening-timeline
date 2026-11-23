@@ -19,8 +19,6 @@ function makeLesson(overrides: Partial<LessonRecord> = {}): LessonRecord {
     videoId: 'dQw4w9WgXcQ',
     url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
     title: 'Bài 1',
-    group: 'IELTS Cam 18',
-    tags: ['Listening', 'Part 1'],
     rawText: '00:15 - 00:42 Câu 1',
     items: [{ id: 'item-1', start: 15, end: 42, label: 'Câu 1' }],
     createdAt: '2026-01-01T00:00:00.000Z',

@@ -53,8 +53,6 @@ function isValidLessonRecord(value: unknown): value is LessonRecord {
     YOUTUBE_ID_RE.test(rec.videoId) &&
     typeof rec.url === 'string' &&
     typeof rec.title === 'string' &&
-    typeof rec.group === 'string' &&
-    Array.isArray(rec.tags) &&
     typeof rec.rawText === 'string' &&
     Array.isArray(rec.items) &&
     rec.items.every(isValidTimelineItem)
@@ -125,10 +123,6 @@ export async function saveLesson(dataDir: string, lesson: LessonRecord): Promise
     videoId: lesson.videoId,
     url: typeof lesson.url === 'string' ? lesson.url : '',
     title: typeof lesson.title === 'string' ? lesson.title.trim() : '',
-    group: typeof lesson.group === 'string' ? lesson.group.trim() : '',
-    tags: Array.isArray(lesson.tags)
-      ? lesson.tags.map((t) => String(t).trim()).filter(Boolean)
-      : [],
     rawText: typeof lesson.rawText === 'string' ? lesson.rawText : '',
     items: lesson.items.map((item) => ({
       id: item.id,
