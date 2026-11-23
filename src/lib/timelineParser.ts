@@ -59,9 +59,12 @@ function isWrappedByPair(text: string, open: string, close: string): boolean {
   }
   let depth = 0;
   for (let i = 0; i < text.length; i += 1) {
-    if (text[i] === open) depth += 1;
-    else if (text[i] === close) depth -= 1;
-    if (depth === 0 && i < text.length - 1) return false;
+    const ch = text[i];
+    if (ch === open) depth += 1;
+    else if (ch === close) {
+      depth -= 1;
+      if (depth === 0 && i < text.length - 1) return false;
+    }
   }
   return depth === 0;
 }
@@ -120,6 +123,9 @@ export function parseTimelineText(rawText: string): {
   const items: TimelineItem[] = [];
   let skippedLines = 0;
 
+  let currentPart: string | undefined;
+  let currentSection: string | undefined;
+
   for (const rawLine of lines) {
     const trimmed = rawLine.trim();
     if (!trimmed) continue;
@@ -161,19 +167,54 @@ export function parseTimelineText(rawText: string): {
       }
     }
 
+    // Line without timestamps: check for Level 1 (Part) or Level 2 (Section) headings
     if (start === null) {
+      // Check Level 2 markdown: ## Questions 1-5
+      const level2MdMatch = line.match(/^#{2,3}\s*(.+)$/);
+      if (level2MdMatch) {
+        currentSection = cleanLabelText(level2MdMatch[1]);
+        continue;
+      }
+
+      // Check Level 1 markdown: # Part 1
+      const level1MdMatch = line.match(/^#\s*(.+)$/);
+      if (level1MdMatch) {
+        currentPart = cleanLabelText(level1MdMatch[1]);
+        currentSection = undefined;
+        continue;
+      }
+
+      // Check Level 2 text: Questions 1-5, Questions 6-10, Câu 1-5...
+      const level2TextMatch = line.match(/^(?:questions?|câu)\s+\d+\s*(?:-|–|—|to)\s*\d+.*$/i);
+      if (level2TextMatch) {
+        currentSection = cleanLabelText(line);
+        continue;
+      }
+
+      // Check Level 1 text: Part 1, Section 1, Bài 1, Test 1...
+      const level1TextMatch = line.match(/^(?:part|section|bài|test)\s+\d+.*$/i);
+      if (level1TextMatch) {
+        currentPart = cleanLabelText(line);
+        currentSection = undefined;
+        continue;
+      }
+
+      // Unrecognized non-timestamp line
       skippedLines += 1;
       continue;
     }
 
     const index = items.length;
     const label = cleanLabelText(remainder) || `Câu ${index + 1}`;
-    items.push({
+    const item: TimelineItem = {
       id: `item-${index + 1}`,
       start,
       end,
       label,
-    });
+      ...(currentPart ? { part: currentPart } : {}),
+      ...(currentSection ? { section: currentSection } : {}),
+    };
+    items.push(item);
   }
 
   return { items, skippedLines };
@@ -200,13 +241,27 @@ export function getEffectiveEnd(
 }
 
 export function formatTimelineToText(items: TimelineItem[]): string {
-  return items
-    .map((item) => {
-      const startStr = formatTimePrecise(item.start);
-      if (item.end !== null && item.end > item.start) {
-        return `${startStr} - ${formatTimePrecise(item.end)} ${item.label}`.trim();
-      }
-      return `${startStr} ${item.label}`.trim();
-    })
-    .join('\n');
+  const lines: string[] = [];
+  let lastPart: string | undefined;
+  let lastSection: string | undefined;
+
+  for (const item of items) {
+    if (item.part && item.part !== lastPart) {
+      lastPart = item.part;
+      lastSection = undefined;
+      lines.push(`# ${item.part}`);
+    }
+    if (item.section && item.section !== lastSection) {
+      lastSection = item.section;
+      lines.push(`## ${item.section}`);
+    }
+    const startStr = formatTimePrecise(item.start);
+    if (item.end !== null && item.end > item.start) {
+      lines.push(`${startStr} - ${formatTimePrecise(item.end)} ${item.label}`.trim());
+    } else {
+      lines.push(`${startStr} ${item.label}`.trim());
+    }
+  }
+
+  return lines.join('\n');
 }

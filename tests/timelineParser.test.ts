@@ -86,19 +86,73 @@ Question 1 (Part A) [00:15 - 00:42]
     expect(items[3].label).toBe('Câu 5');
   });
 
-  it('handles inverted ranges, skipped headings, and missing labels', () => {
+  it('handles inverted ranges, heading detection, and missing labels', () => {
     const input = `
-Part 1: Listening Section
-
+# Part 1: Listening Section
 01:00 - 00:30 Câu đảo ngược
 01:20
 `;
     const { items, skippedLines } = parseTimelineText(input);
-    expect(skippedLines).toBe(1);
+    expect(skippedLines).toBe(0);
     expect(items).toEqual([
-      { id: 'item-1', start: 60, end: null, label: 'Câu đảo ngược' },
-      { id: 'item-2', start: 80, end: null, label: 'Câu 2' },
+      { id: 'item-1', start: 60, end: null, label: 'Câu đảo ngược', part: 'Part 1: Listening Section' },
+      { id: 'item-2', start: 80, end: null, label: 'Câu 2', part: 'Part 1: Listening Section' },
     ]);
+  });
+
+  it('parses 3-level depth hierarchy (Part, Section, Timeline items)', () => {
+    const input = `
+# Part 1
+## Questions 1-5
+00:07 - 00:18 Câu 1: Name of applicant
+00:20 - 00:35 Câu 2: Contact number
+## Questions 6-10
+00:45 - 01:02 Câu 6: Delivery address
+
+# Part 2
+## Questions 11-15
+02:10 - 02:40 Câu 11: Main event topic
+`;
+    const { items, skippedLines } = parseTimelineText(input);
+    expect(skippedLines).toBe(0);
+    expect(items).toHaveLength(4);
+
+    expect(items[0]).toMatchObject({
+      start: 7,
+      end: 18,
+      label: 'Câu 1: Name of applicant',
+      part: 'Part 1',
+      section: 'Questions 1-5',
+    });
+
+    expect(items[1]).toMatchObject({
+      start: 20,
+      end: 35,
+      label: 'Câu 2: Contact number',
+      part: 'Part 1',
+      section: 'Questions 1-5',
+    });
+
+    expect(items[2]).toMatchObject({
+      start: 45,
+      end: 62,
+      label: 'Câu 6: Delivery address',
+      part: 'Part 1',
+      section: 'Questions 6-10',
+    });
+
+    expect(items[3]).toMatchObject({
+      start: 130,
+      end: 160,
+      label: 'Câu 11: Main event topic',
+      part: 'Part 2',
+      section: 'Questions 11-15',
+    });
+
+    // Test round-trip formatTimelineToText
+    const formatted = formatTimelineToText(items);
+    const reparsed = parseTimelineText(formatted);
+    expect(reparsed.items).toEqual(items);
   });
 
   it('computes effective end and round-trips via formatTimelineToText', () => {
