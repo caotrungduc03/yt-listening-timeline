@@ -39,7 +39,9 @@ function isValidTimelineItem(value: unknown): value is TimelineItem {
     item.start >= 0 &&
     (item.end === null ||
       (typeof item.end === 'number' && Number.isFinite(item.end) && item.end >= 0)) &&
-    typeof item.label === 'string'
+    typeof item.label === 'string' &&
+    (item.part === undefined || typeof item.part === 'string') &&
+    (item.section === undefined || typeof item.section === 'string')
   );
 }
 
@@ -129,6 +131,8 @@ export async function saveLesson(dataDir: string, lesson: LessonRecord): Promise
       start: item.start,
       end: item.end,
       label: item.label,
+      ...(item.part ? { part: item.part } : {}),
+      ...(item.section ? { section: item.section } : {}),
     })),
     createdAt: sameIdExisting?.createdAt || lesson.createdAt || now,
     updatedAt: now,

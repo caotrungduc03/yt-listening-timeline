@@ -16,8 +16,6 @@ export interface LessonRecord {
   items: TimelineItem[];
   createdAt: string;
   updatedAt: string;
-  group?: string;
-  tags?: string[];
 }
 
 export type PlaybackMode = 'pause' | 'loop' | 'continuous';
