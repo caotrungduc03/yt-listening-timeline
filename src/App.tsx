@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Keyboard, X, XCircle } from 'lucide-react';
+import { CheckCircle2, X, XCircle } from 'lucide-react';
 import { LessonHeader } from './components/LessonHeader';
 import { PlayerPanel } from './components/PlayerPanel';
+import { ShortcutsModal } from './components/ShortcutsModal';
 import { Sidebar } from './components/Sidebar';
 import { TimelinePanel } from './components/TimelinePanel';
 import { useYouTubePlayer } from './hooks/useYouTubePlayer';
@@ -67,6 +68,8 @@ function sortLessonsDesc(list: LessonRecord[]): LessonRecord[] {
 export function App() {
   const [lessons, setLessons] = useState<LessonRecord[]>([]);
   const [draft, setDraft] = useState<LessonDraft>(() => createEmptyDraft());
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
   const [isDirty, setIsDirty] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -127,7 +130,7 @@ export function App() {
     } catch (err) {
       setToast({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Không thể đọc thư mục data/',
+        text: err instanceof Error ? err.message : 'Unable to read data/ directory',
       });
     } finally {
       setIsLoading(false);
@@ -178,7 +181,7 @@ export function App() {
     const current = draftRef.current;
     const vid = extractYouTubeVideoId(current.url);
     if (!vid) {
-      setToast({ kind: 'error', text: 'Hãy nhập link hoặc Video ID YouTube hợp lệ trước khi lưu.' });
+      setToast({ kind: 'error', text: 'Enter a valid YouTube URL or Video ID before saving.' });
       return;
     }
 
@@ -186,7 +189,7 @@ export function App() {
     if (conflict) {
       setToast({
         kind: 'error',
-        text: `Video này đã lưu ở bài "${conflict.title || conflict.id}". Hãy bấm "Mở bản đã lưu".`,
+        text: `This video is already saved as "${conflict.title || conflict.id}". Click "Open saved".`,
       });
       return;
     }
@@ -215,11 +218,11 @@ export function App() {
       );
       setDraft(lessonToDraft(saved));
       setIsDirty(false);
-      setToast({ kind: 'success', text: `Đã lưu data/${saved.id}.json` });
+      setToast({ kind: 'success', text: `Saved "${saved.title}"` });
     } catch (err) {
       setToast({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Lưu video thất bại',
+        text: err instanceof Error ? err.message : 'Failed to save lesson',
       });
     } finally {
       setIsSaving(false);
@@ -243,11 +246,11 @@ export function App() {
           }
           return remaining;
         });
-        setToast({ kind: 'success', text: `Đã xóa data/${id}.json` });
+        setToast({ kind: 'success', text: 'Lesson deleted' });
       } catch (err) {
         setToast({
           kind: 'error',
-          text: err instanceof Error ? err.message : 'Không thể xóa video',
+          text: err instanceof Error ? err.message : 'Failed to delete lesson',
         });
       }
     },
@@ -315,26 +318,6 @@ export function App() {
     });
   }, []);
 
-  const handleAddItemAtCurrentTime = useCallback((): number => {
-    const currentList = draftRef.current.items;
-    const newIndex = currentList.length;
-    const startSec = Math.max(0, Math.round(player.currentTime));
-    const newItem: TimelineItem = {
-      id: `item-${Date.now()}-${newIndex + 1}`,
-      start: startSec,
-      end: null,
-      label: `Câu ${newIndex + 1}`,
-    };
-    const nextItems = [...currentList, newItem];
-    setDraft((prev) => ({
-      ...prev,
-      items: nextItems,
-      rawText: formatTimelineToText(nextItems),
-    }));
-    setIsDirty(true);
-    return newIndex;
-  }, [player.currentTime]);
-
   const shortcutHandlersRef = useRef({
     handleSave,
     togglePlayPause: player.togglePlayPause,
@@ -380,6 +363,7 @@ export function App() {
 
       if (e.key === 'Escape') {
         setShowShortcutsModal(false);
+        setIsSidebarOpen(false);
         return;
       }
 
@@ -413,199 +397,123 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  return (
-    <div className="h-screen flex flex-col lg:flex-row bg-slate-100 text-slate-900 overflow-hidden">
-      <Sidebar
-        lessons={lessons}
-        selectedLessonId={draft.id}
-        isLoading={isLoading}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onSelectLesson={handleSelectLesson}
-        onNewLesson={handleNewLesson}
-        onRefresh={() => void loadLibrary(false)}
-        onDeleteLesson={(id) => void handleDeleteLesson(id)}
-      />
+  const handleToggleSidebar = useCallback(() => {
+    if (window.innerWidth >= 1024) {
+      setIsDesktopSidebarOpen((prev) => !prev);
+    } else {
+      setIsSidebarOpen((prev) => !prev);
+    }
+  }, []);
 
-      <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-slate-100 overflow-hidden">
-        <LessonHeader
-          url={draft.url}
-          videoId={videoId}
-          title={draft.title}
-          duplicateLesson={duplicateLesson}
-          isDirty={isDirty}
-          isSaving={isSaving}
-          isSavedOnDisk={draft.isSavedOnDisk}
-          onOpenShortcuts={() => setShowShortcutsModal(true)}
-          onUrlChange={handleUrlChange}
-          onTitleChange={(title) => {
-            setDraft((prev) => ({ ...prev, title }));
-            setIsDirty(true);
-          }}
-          onOpenDuplicate={handleSelectLesson}
-          onSave={() => void handleSave()}
+  return (
+    <div className="h-dvh flex flex-col bg-zinc-100 text-zinc-900 overflow-hidden">
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        <Sidebar
+          lessons={lessons}
+          selectedLessonId={draft.id}
+          isLoading={isLoading}
+          isOpen={isSidebarOpen}
+          isDesktopOpen={isDesktopSidebarOpen}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onSelectLesson={handleSelectLesson}
+          onNewLesson={handleNewLesson}
+          onRefresh={() => void loadLibrary(false)}
+          onDeleteLesson={(id) => void handleDeleteLesson(id)}
+          onClose={() => setIsSidebarOpen(false)}
         />
 
-        {/* Khung học tập chính: Surface Hierarchy trên nền bg-slate-100 */}
-        <div className="flex-1 min-h-0 p-3 sm:p-4 overflow-hidden">
-          <div className="h-full grid grid-cols-1 lg:grid-cols-[minmax(380px,460px)_1fr] gap-4 items-stretch">
-            <div className="h-full overflow-y-auto lg:overflow-hidden">
-              <PlayerPanel
-                containerRef={playerContainerRef}
-                videoId={videoId}
-                isReady={player.isReady}
-                isPlaying={player.isPlaying}
-                currentTime={player.currentTime}
-                duration={player.duration}
-                playbackRate={player.playbackRate}
-                errorMessage={player.errorMessage}
-                activeItem={activeItem}
-                activeIndex={activeIndex}
-                activeEffectiveEnd={activeEffectiveEnd}
-                totalItems={draft.items.length}
-                playbackMode={playbackMode}
-                onPlaybackModeChange={setPlaybackMode}
-                onTogglePlayPause={player.togglePlayPause}
-                onReplayCurrent={player.replayCurrent}
-                onPrevItem={handlePrevItem}
-                onNextItem={handleNextItem}
-                onSeekBy={player.seekBy}
-                onRateChange={player.setRate}
-              />
-            </div>
+        <main className="flex-1 flex flex-col min-w-0 min-h-0 bg-zinc-100 overflow-hidden">
+          <LessonHeader
+            url={draft.url}
+            videoId={videoId}
+            title={draft.title}
+            duplicateLesson={duplicateLesson}
+            isDirty={isDirty}
+            isSaving={isSaving}
+            isSavedOnDisk={draft.isSavedOnDisk}
+            isDesktopSidebarOpen={isDesktopSidebarOpen}
+            onOpenShortcuts={() => setShowShortcutsModal(true)}
+            onToggleSidebar={handleToggleSidebar}
+            onUrlChange={handleUrlChange}
+            onTitleChange={(title) => {
+              setDraft((prev) => ({ ...prev, title }));
+              setIsDirty(true);
+            }}
+            onOpenDuplicate={handleSelectLesson}
+            onSave={() => void handleSave()}
+          />
 
-            <div className="h-full overflow-hidden flex flex-col">
-              <TimelinePanel
-                lessonKey={draft.draftKey}
-                items={draft.items}
-                rawText={draft.rawText}
-                activeIndex={activeIndex}
-                isPlaying={player.isPlaying}
-                duration={player.duration}
-                currentTime={player.currentTime}
-                playbackMode={playbackMode}
-                onSelectItem={handleSelectItem}
-                onApplyRawText={handleApplyRawText}
-                onUpdateItem={handleUpdateItem}
-                onDeleteItem={handleDeleteItem}
-                onAddItemAtCurrentTime={handleAddItemAtCurrentTime}
-              />
-            </div>
+          {/* Main Study Area */}
+          <div className="flex-1 min-h-0 p-2 sm:p-3 overflow-hidden flex flex-col">
+            <TimelinePanel
+              lessonKey={draft.draftKey}
+              items={draft.items}
+              rawText={draft.rawText}
+              activeIndex={activeIndex}
+              isPlaying={player.isPlaying}
+              duration={player.duration}
+              currentTime={player.currentTime}
+              playbackMode={playbackMode}
+              onSelectItem={handleSelectItem}
+              onApplyRawText={handleApplyRawText}
+              onUpdateItem={handleUpdateItem}
+              onDeleteItem={handleDeleteItem}
+              onPlaybackModeChange={setPlaybackMode}
+            />
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
 
-      {/* Modal Bảng tra cứu phím tắt (Surface Card) */}
-      {showShortcutsModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs"
-          onClick={() => setShowShortcutsModal(false)}
-        >
-          <div
-            className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-5 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                  <Keyboard className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">Phím tắt luyện nghe</h3>
-                  <p className="text-xs text-slate-500 font-medium">Thao tác nhanh không cần rời tay khỏi phím</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowShortcutsModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* Full-Width Bottom Audio Deck + Persistent YouTube PiP */}
+      <PlayerPanel
+        containerRef={playerContainerRef}
+        videoId={videoId}
+        isReady={player.isReady}
+        isPlaying={player.isPlaying}
+        currentTime={player.currentTime}
+        duration={player.duration}
+        playbackRate={player.playbackRate}
+        errorMessage={player.errorMessage}
+        activeItem={activeItem}
+        activeIndex={activeIndex}
+        activeEffectiveEnd={activeEffectiveEnd}
+        totalItems={draft.items.length}
+        playbackMode={playbackMode}
+        onPlaybackModeChange={setPlaybackMode}
+        onTogglePlayPause={player.togglePlayPause}
+        onReplayCurrent={player.replayCurrent}
+        onPrevItem={handlePrevItem}
+        onNextItem={handleNextItem}
+        onSeekBy={player.seekBy}
+        onSeekTo={player.seekTo}
+        onRateChange={player.setRate}
+      />
 
-            <div className="grid grid-cols-1 gap-2 text-sm text-slate-700">
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
-                <span className="font-medium text-xs text-slate-700">Phát / Tạm dừng</span>
-                <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
-                  Space
-                </kbd>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
-                <span className="font-medium text-xs text-slate-700">Nghe lại câu hiện tại</span>
-                <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
-                  R
-                </kbd>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
-                <span className="font-medium text-xs text-slate-700">Bật / Tắt lặp lại câu</span>
-                <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
-                  L
-                </kbd>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
-                <span className="font-medium text-xs text-slate-700">Chuyển câu Trước / Sau</span>
-                <div className="flex items-center gap-1">
-                  <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
-                    ↑
-                  </kbd>
-                  <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
-                    ↓
-                  </kbd>
-                </div>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
-                <span className="font-medium text-xs text-slate-700">Tua lùi / tiến 3 giây</span>
-                <div className="flex items-center gap-1">
-                  <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
-                    ←
-                  </kbd>
-                  <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
-                    →
-                  </kbd>
-                </div>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
-                <span className="font-medium text-xs text-slate-700">Lưu video</span>
-                <kbd className="px-2.5 py-1 rounded-lg bg-white shadow-2xs font-mono text-xs font-bold text-slate-800">
-                  Ctrl + S
-                </kbd>
-              </div>
-            </div>
-
-            <div className="pt-1 text-right">
-              <button
-                type="button"
-                onClick={() => setShowShortcutsModal(false)}
-                className="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
-              >
-                Đã hiểu
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ShortcutsModal
+        isOpen={showShortcutsModal}
+        onClose={() => setShowShortcutsModal(false)}
+      />
 
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-xl shadow-xl text-xs font-medium ${
+          className={`fixed top-14 right-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-xl shadow-lg text-xs font-medium ${
             toast.kind === 'success'
-              ? 'bg-emerald-950 text-emerald-50'
-              : 'bg-rose-950 text-rose-50'
+              ? 'bg-zinc-900 text-white'
+              : 'bg-rose-600 text-white'
           }`}
         >
           {toast.kind === 'success' ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           ) : (
-            <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <XCircle className="w-4 h-4 text-rose-100 shrink-0" />
           )}
           <span>{toast.text}</span>
           <button
             type="button"
             onClick={() => setToast(null)}
+            aria-label="Close notification"
             className="ml-1 opacity-75 hover:opacity-100 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />

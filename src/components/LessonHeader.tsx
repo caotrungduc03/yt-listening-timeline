@@ -1,10 +1,14 @@
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   ExternalLink,
   Keyboard,
   Link2,
   Loader2,
+  PanelLeft,
+  Pencil,
   Save,
   Type,
 } from 'lucide-react';
@@ -18,11 +22,13 @@ export interface LessonHeaderProps {
   isDirty: boolean;
   isSaving: boolean;
   isSavedOnDisk: boolean;
+  isDesktopSidebarOpen?: boolean;
   onUrlChange: (url: string) => void;
   onTitleChange: (title: string) => void;
   onOpenDuplicate: (lesson: LessonRecord) => void;
   onSave: () => void;
   onOpenShortcuts?: () => void;
+  onToggleSidebar?: () => void;
 }
 
 export function LessonHeader({
@@ -33,81 +39,151 @@ export function LessonHeader({
   isDirty,
   isSaving,
   isSavedOnDisk,
+  isDesktopSidebarOpen = true,
   onUrlChange,
   onTitleChange,
   onOpenDuplicate,
   onSave,
   onOpenShortcuts,
+  onToggleSidebar,
 }: LessonHeaderProps) {
+  const [isEditingMeta, setIsEditingMeta] = useState(false);
+
+  // Return to compact study header whenever a saved lesson is loaded.
+  useEffect(() => {
+    setIsEditingMeta(false);
+  }, [videoId, isSavedOnDisk]);
+
   const hasInvalidUrl = url.trim().length > 0 && !videoId;
+  const showInputs = !isSavedOnDisk || !videoId || isEditingMeta;
 
   return (
-    <header className="bg-white border-b border-slate-100 px-4 py-2.5 shrink-0 shadow-2xs">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-        {/* Tiêu đề video (Đứng trước) & Link YouTube (Đứng sau) với 2 input thiết kế đồng bộ */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
-          {/* Ô 1: Tiêu đề video */}
-          <div className="relative flex-1 min-w-[180px]">
-            <Type className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => onTitleChange(e.target.value)}
-              placeholder={videoId ? `Tiêu đề video (${videoId})...` : 'Tiêu đề video...'}
-              className="w-full pl-8 pr-3 py-1.5 text-xs font-medium text-slate-800 bg-slate-100/90 rounded-lg focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-colors duration-150 placeholder-slate-400"
-            />
-          </div>
+    <header className="bg-white border-b border-zinc-200 px-3 sm:px-4 py-2 shrink-0">
+      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 min-h-9">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          {/* Sidebar toggle on both desktop (split-screen) & mobile */}
+          {onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              title={isDesktopSidebarOpen ? 'Hide library' : 'Show library'}
+              aria-label="Toggle library sidebar"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer shrink-0"
+            >
+              <PanelLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+          )}
 
-          {/* Ô 2: Link YouTube */}
-          <div className="relative flex-1 min-w-[180px]">
-            <Link2 className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={url}
-              onChange={(e) => onUrlChange(e.target.value)}
-              placeholder="Dán link YouTube..."
-              className={`w-full pl-8 ${
-                videoId ? 'pr-24' : 'pr-3'
-              } py-1.5 text-xs font-medium bg-slate-100/90 rounded-lg focus:outline-none focus:bg-white focus:ring-2 transition-colors duration-150 placeholder-slate-400 ${
-                hasInvalidUrl
-                  ? 'ring-2 ring-rose-400/50 text-rose-900 bg-rose-50/50'
-                  : 'focus:ring-indigo-500/20 text-slate-800'
-              }`}
-            />
-            {/* Chip Video ID & nút mở YouTube nằm gọn gàng bên trong ô input */}
-            {videoId && (
-              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                <span className="px-1.5 py-0.5 rounded text-xs font-mono font-semibold bg-white text-slate-600 shadow-2xs">
-                  {videoId}
-                </span>
-                {url && (
-                  <a
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="p-1 text-slate-400 hover:text-rose-600 transition-colors duration-150"
-                    title="Mở trên YouTube"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+          {showInputs ? (
+            /* Edit / New Lesson Mode: Title (first) + YouTube URL (second), constrained to max-w-3xl */
+            <div className="order-last sm:order-none w-full sm:w-auto sm:flex-1 max-w-3xl flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
+              <div className="relative flex-1 min-w-0">
+                <Type className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => onTitleChange(e.target.value)}
+                  aria-label="Lesson title"
+                  placeholder={videoId ? `Lesson title (${videoId})...` : 'Lesson title...'}
+                  className="w-full h-9 pl-9 pr-3 text-sm font-normal text-zinc-900 bg-zinc-100 rounded-lg border border-transparent focus:outline-none focus:bg-white focus:border-zinc-300 transition-colors duration-150 placeholder-zinc-400"
+                />
+              </div>
+
+              <div className="relative flex-1 min-w-0">
+                <Link2 className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={url}
+                  onChange={(e) => onUrlChange(e.target.value)}
+                  aria-label="YouTube URL"
+                  placeholder="Paste YouTube URL..."
+                  className={`w-full h-9 pl-9 ${
+                    videoId ? 'pr-24' : 'pr-3'
+                  } text-sm font-normal rounded-lg border focus:outline-none focus:bg-white transition-colors duration-150 placeholder-zinc-400 ${
+                    hasInvalidUrl
+                      ? 'border-rose-400 text-rose-900 bg-rose-50/60'
+                      : 'border-transparent bg-zinc-100 focus:border-zinc-300 text-zinc-900'
+                  }`}
+                />
+                {videoId && (
+                  <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    <span className="px-1.5 py-0.5 rounded text-xs font-mono font-medium bg-white text-zinc-600 border border-zinc-200">
+                      {videoId}
+                    </span>
+                    {url && (
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-1 text-zinc-400 hover:text-zinc-900 transition-colors duration-150"
+                        title="Open on YouTube"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
+
+              {isSavedOnDisk && videoId && (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingMeta(false)}
+                  className="h-9 inline-flex items-center justify-center gap-1 px-3 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-medium transition-colors cursor-pointer shrink-0"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Done</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            /* Compact Study Header for saved lessons */
+            <div className="flex-1 min-w-0 flex items-center gap-2">
+              <h1
+                className="text-sm sm:text-base font-bold text-zinc-900 truncate"
+                title={title || `Video ${videoId}`}
+              >
+                {title || `Video ${videoId}`}
+              </h1>
+
+              <button
+                type="button"
+                onClick={() => setIsEditingMeta(true)}
+                title="Edit title or YouTube URL"
+                className="h-7 inline-flex items-center gap-1 px-2 rounded-md text-xs font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer shrink-0"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Edit</span>
+              </button>
+
+              {url && (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Open on YouTube"
+                  aria-label="Open on YouTube"
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors shrink-0"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Nút lưu, trạng thái và phím tắt */}
-        <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+        {/* Save status, Save button & Shortcuts */}
+        <div className="ml-auto sm:ml-0 flex items-center gap-1.5 shrink-0">
           {isSavedOnDisk && !isDirty && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold">
+            <span className="h-9 inline-flex items-center gap-1 px-2.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-medium whitespace-nowrap">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Đã lưu</span>
+              <span className="hidden sm:inline">Saved</span>
             </span>
           )}
           {isDirty && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-semibold">
+            <span className="h-9 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-amber-50 text-amber-700 text-xs font-medium whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-              <span className="hidden sm:inline">Chưa lưu</span>
+              <span className="hidden sm:inline">Unsaved</span>
             </span>
           )}
 
@@ -115,23 +191,24 @@ export function LessonHeader({
             type="button"
             onClick={onSave}
             disabled={!videoId || isSaving}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-xs"
-            title="Lưu video (Ctrl+S)"
+            className="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+            title="Save lesson (Ctrl+S)"
           >
             {isSaving ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <Save className="w-3.5 h-3.5" />
             )}
-            <span>Lưu</span>
+            <span>Save</span>
           </button>
 
           {onOpenShortcuts && (
             <button
               type="button"
               onClick={onOpenShortcuts}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-              title="Phím tắt (?)"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer"
+              title="Keyboard shortcuts (?)"
+              aria-label="Keyboard shortcuts"
             >
               <Keyboard className="w-4 h-4" />
             </button>
@@ -139,22 +216,22 @@ export function LessonHeader({
         </div>
       </div>
 
-      {/* Thông báo video đã tồn tại */}
+      {/* Duplicate video warning */}
       {duplicateLesson && (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-amber-50 text-xs text-amber-900 font-medium">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-amber-50 text-xs text-amber-900 font-medium border border-amber-200/80">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
             <span>
-              Link YouTube này đã được lưu với tên:{' '}
-              <strong>{duplicateLesson.title || duplicateLesson.id}</strong> ({duplicateLesson.items.length} câu)
+              This YouTube URL is already saved as{' '}
+              <strong>{duplicateLesson.title || duplicateLesson.id}</strong> ({duplicateLesson.items.length} items)
             </span>
           </div>
           <button
             type="button"
             onClick={() => onOpenDuplicate(duplicateLesson)}
-            className="px-2.5 py-0.5 rounded-md bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 transition-colors cursor-pointer shadow-2xs"
+            className="px-2.5 py-1 rounded-md bg-amber-600 text-white text-xs font-medium hover:bg-amber-700 transition-colors cursor-pointer"
           >
-            Mở bản đã lưu
+            Open saved
           </button>
         </div>
       )}

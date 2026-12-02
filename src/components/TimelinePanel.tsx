@@ -1,18 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
-  ChevronDown,
-  ChevronUp,
   FileText,
   Headphones,
   MoreHorizontal,
   Pencil,
   Play,
-  Plus,
   Repeat,
   RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -27,17 +23,17 @@ import type { PlaybackMode, TimelineItem } from '../types';
 
 const SAMPLE_TIMELINE = `# Part 1
 ## Questions 1-2
-00:05 - 00:18 Câu 1: Giới thiệu chủ đề bài nghe
-00:20 - 00:36 Câu 2: Chi tiết thời gian và địa điểm
+00:05 - 00:18 Question 1: Introduction
+00:20 - 00:36 Question 2: Schedule details
 
 ## Questions 3-4
-00:40 Câu 3: Giải thích lý do (tự suy kết thúc tới câu 4)
-00:58 Câu 4: Kết luận của người nói
+00:40 Question 3: Main reason
+00:58 Question 4: Conclusion
 
 # Part 2
 ## Questions 5-6
-01:10 - 01:30 Câu 5: Lời khuyên của chuyên gia
-01:35 - 02:00 Câu 6: Tóm tắt nội dung chính`;
+01:10 - 01:30 Question 5: Key advice
+01:35 - 02:00 Question 6: Summary`;
 
 interface TimelinePanelProps {
   lessonKey: string;
@@ -52,7 +48,6 @@ interface TimelinePanelProps {
   onApplyRawText: (rawText: string, items: TimelineItem[]) => void;
   onUpdateItem: (index: number, updated: TimelineItem) => void;
   onDeleteItem: (index: number) => void;
-  onAddItemAtCurrentTime: () => number;
   onPlaybackModeChange?: (mode: PlaybackMode) => void;
 }
 
@@ -60,9 +55,9 @@ interface TimelinePanelProps {
  * Animated Sound Wave Equalizer for currently playing questions (Zero layout shift).
  */
 function SoundWaveBars({ isAmber }: { isAmber?: boolean }) {
-  const barColor = isAmber ? 'bg-amber-500' : 'bg-indigo-600';
+  const barColor = isAmber ? 'bg-white' : 'bg-white';
   return (
-    <div className="flex items-end gap-0.5 h-3.5 px-0.5 shrink-0" title="Đang phát" aria-hidden="true">
+    <div className="flex items-end gap-0.5 h-3.5 px-0.5 shrink-0" title="Playing" aria-hidden="true">
       <span
         className={`w-0.5 ${barColor} rounded-full animate-pulse h-2`}
         style={{ animationDuration: '500ms' }}
@@ -96,10 +91,9 @@ export function TimelinePanel({
   onApplyRawText,
   onUpdateItem,
   onDeleteItem,
-  onAddItemAtCurrentTime,
   onPlaybackModeChange,
 }: TimelinePanelProps) {
-  // View mode: 'study' (Focus Listening) or 'editor' (Raw Text & Timeline Config)
+  // View mode: 'study' (Practice) or 'editor' (Edit timeline)
   const [activeTab, setActiveTab] = useState<'study' | 'editor'>(
     items.length === 0 ? 'editor' : 'study'
   );
@@ -152,8 +146,6 @@ export function TimelinePanel({
     el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [activeIndex, activeTab]);
 
-  const previewParse = useMemo(() => parseTimelineText(draftRawText), [draftRawText]);
-
   // Extract distinct Parts (Level 1) from items
   const availableParts = useMemo(() => {
     const partsMap = new Map<string, number>();
@@ -175,14 +167,12 @@ export function TimelinePanel({
     return items
       .map((item, originalIndex) => ({ item, originalIndex }))
       .filter(({ item, originalIndex }) => {
-        // Part filter
         if (selectedPart !== 'all' && item.part !== selectedPart) {
           return false;
         }
 
-        // Search query filter
         if (!q) return true;
-        const questionNumberStr = `câu ${originalIndex + 1}`;
+        const questionNumberStr = `question ${originalIndex + 1}`;
         const labelLower = item.label.toLowerCase();
         const startStr = formatTime(item.start);
         const sectionLower = item.section ? item.section.toLowerCase() : '';
@@ -226,7 +216,7 @@ export function TimelinePanel({
   const commitInlineEdit = (index: number) => {
     const startSec = parseTimeString(editStart);
     if (startSec === null) {
-      setEditError('Mốc bắt đầu không hợp lệ (dùng MM:SS hoặc HH:MM:SS).');
+      setEditError('Invalid start time (use MM:SS or HH:MM:SS).');
       return;
     }
 
@@ -234,11 +224,11 @@ export function TimelinePanel({
     if (editEnd.trim()) {
       const parsedEnd = parseTimeString(editEnd);
       if (parsedEnd === null) {
-        setEditError('Mốc kết thúc không hợp lệ (để trống nếu tự suy theo câu sau).');
+        setEditError('Invalid end time (leave blank to auto-infer from the next item).');
         return;
       }
       if (parsedEnd <= startSec) {
-        setEditError('Mốc kết thúc phải lớn hơn mốc bắt đầu.');
+        setEditError('End time must be greater than start time.');
         return;
       }
       endSec = parsedEnd;
@@ -251,28 +241,16 @@ export function TimelinePanel({
       ...existing,
       start: startSec,
       end: endSec,
-      label: editLabel.trim() || `Câu ${index + 1}`,
+      label: editLabel.trim() || `Question ${index + 1}`,
     });
     setEditingIndex(null);
     setEditError(null);
   };
 
-  const handleApplyRaw = () => {
-    onApplyRawText(draftRawText, previewParse.items);
-    if (previewParse.items.length > 0) {
-      setActiveTab('study');
-    }
-  };
-
-  const handleAddClick = () => {
-    const newIndex = onAddItemAtCurrentTime();
-    const startSec = Math.max(0, Math.round(currentTime));
-    setActiveTab('study');
-    setEditingIndex(newIndex);
-    setEditStart(formatTimePrecise(startSec));
-    setEditEnd('');
-    setEditLabel(`Câu ${newIndex + 1}`);
-    setEditError(null);
+  const handleRawTextChange = (nextText: string) => {
+    setDraftRawText(nextText);
+    const parsed = parseTimelineText(nextText);
+    onApplyRawText(nextText, parsed.items);
   };
 
   const handleReplayItem = (index: number, e?: React.MouseEvent) => {
@@ -296,220 +274,131 @@ export function TimelinePanel({
     setMenuOpenIndex(null);
   };
 
-  const handlePrevQuestion = () => {
-    if (activeIndex === null) {
-      if (items.length > 0) onSelectItem(0);
-      return;
-    }
-    if (activeIndex > 0) {
-      onSelectItem(activeIndex - 1);
-    }
-  };
-
-  const handleNextQuestion = () => {
-    if (activeIndex === null) {
-      if (items.length > 0) onSelectItem(0);
-      return;
-    }
-    if (activeIndex < items.length - 1) {
-      onSelectItem(activeIndex + 1);
-    }
-  };
-
   return (
-    <section className="bg-white rounded-2xl shadow-xs flex flex-col min-h-0 h-full overflow-hidden">
+    <section className="bg-white rounded-xl border border-zinc-200/80 shadow-2xs flex flex-col min-h-0 h-full overflow-hidden">
       {/* Header Bar */}
-      <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100/80 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 shadow-2xs">
-            <Headphones className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
-                Danh sách câu hỏi
-              </h2>
-              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 tabular-nums">
-                {items.length} câu
-              </span>
-            </div>
-            {activeIndex !== null && items[activeIndex] && (
-              <p className="text-xs text-slate-500 font-medium">
-                Đang nghe: <span className="text-indigo-600 font-bold">Câu {activeIndex + 1}</span>{' '}
-                {playbackMode === 'loop' && (
-                  <span className="text-amber-600 font-bold">(Lặp câu)</span>
-                )}
-              </p>
-            )}
-          </div>
+      <div className="px-3 sm:px-4 py-2 bg-zinc-50 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm sm:text-base font-bold text-zinc-900 tracking-tight">
+            Questions
+          </h2>
+          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-zinc-200/70 text-zinc-700 tabular-nums">
+            {items.length}
+          </span>
         </div>
 
-        {/* Action Controls & Tab switcher */}
-        <div className="flex items-center gap-2">
-          {/* Quick Prev / Next navigation */}
-          {items.length > 1 && (
-            <div className="flex items-center bg-slate-200/60 p-0.5 rounded-xl">
-              <button
-                type="button"
-                onClick={handlePrevQuestion}
-                disabled={activeIndex === null || activeIndex <= 0}
-                title="Câu trước (Phím ↑)"
-                className="p-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent transition-colors duration-150 cursor-pointer"
-              >
-                <ChevronUp className="w-4 h-4" />
-              </button>
-              <span className="text-xs font-mono px-1.5 text-slate-600 font-semibold tabular-nums">
-                {activeIndex !== null ? `${activeIndex + 1}/${items.length}` : `—/${items.length}`}
-              </span>
-              <button
-                type="button"
-                onClick={handleNextQuestion}
-                disabled={activeIndex === null || activeIndex >= items.length - 1}
-                title="Câu sau (Phím ↓)"
-                className="p-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white disabled:opacity-30 disabled:hover:bg-transparent transition-colors duration-150 cursor-pointer"
-              >
-                <ChevronDown className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {/* Mode switch: Luyện nghe vs Dán timeline (Segmented Tonal Pill - Zero border flicker) */}
-          <div className="inline-flex p-1 bg-slate-200/60 rounded-xl text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setActiveTab('study')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
-                activeTab === 'study'
-                  ? 'bg-white text-indigo-700 font-bold shadow-xs'
-                  : 'bg-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Luyện nghe</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('editor')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors duration-150 cursor-pointer ${
-                activeTab === 'editor'
-                  ? 'bg-white text-indigo-700 font-bold shadow-xs'
-                  : 'bg-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Dán timeline</span>
-            </button>
-          </div>
-
+        {/* Mode switch: Practice vs Edit timeline */}
+        <div className="inline-flex p-1 bg-zinc-200/70 rounded-lg text-xs font-medium">
           <button
             type="button"
-            onClick={handleAddClick}
-            title="Thêm câu mới tại mốc thời gian đang phát"
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-95 shadow-xs transition-colors duration-150 cursor-pointer"
+            onClick={() => setActiveTab('study')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+              activeTab === 'study'
+                ? 'bg-white text-zinc-900 font-medium shadow-2xs'
+                : 'bg-transparent text-zinc-600 hover:text-zinc-900'
+            }`}
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Thêm câu</span>
+            <Headphones className="w-3.5 h-3.5 shrink-0" />
+            <span>Practice</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('editor')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+              activeTab === 'editor'
+                ? 'bg-white text-zinc-900 font-medium shadow-2xs'
+                : 'bg-transparent text-zinc-600 hover:text-zinc-900'
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5 shrink-0" />
+            <span>Edit timeline</span>
           </button>
         </div>
       </div>
 
-      {/* VIEW 1: DÁN TIMELINE (EDITOR MODE) */}
+      {/* VIEW 1: EDIT TIMELINE (EDITOR MODE) */}
       {activeTab === 'editor' ? (
-        <div className="flex-1 flex flex-col p-4 sm:p-5 bg-slate-50/50 overflow-y-auto space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold text-slate-800">
-                Nhập danh sách mốc thời gian bài nghe (Hỗ trợ 3 độ sâu)
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Độ sâu 1: <code className="px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono font-semibold"># Part 1</code> · Độ sâu 2: <code className="px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono font-semibold">## Questions 1-5</code> · Độ sâu 3: <code className="px-1 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono font-semibold">00:15 - 00:42 Câu 1</code>
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDraftRawText(SAMPLE_TIMELINE)}
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer"
-            >
-              Dán mẫu chuẩn 3 độ sâu
-            </button>
-          </div>
-
-          <textarea
-            rows={10}
-            value={draftRawText}
-            onChange={(e) => setDraftRawText(e.target.value)}
-            placeholder={`# Part 1\n## Questions 1-5\n00:07 - 00:18 Câu 1: Name of applicant\n00:20 - 00:35 Câu 2: Contact number\n\n# Part 2\n## Questions 6-10\n01:10 - 01:30 Câu 6: Address`}
-            className="w-full flex-1 min-h-[200px] p-3.5 text-sm font-mono leading-relaxed bg-white rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 resize-y"
-          />
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="text-sm text-slate-600">
-              Nhận diện:{' '}
-              <strong className="text-indigo-700 font-bold tabular-nums">
-                {previewParse.items.length} câu
-              </strong>
-              {previewParse.skippedLines > 0 && (
-                <span className="ml-2 text-amber-700 font-medium">
-                  · Bỏ qua {previewParse.skippedLines} dòng không có mốc
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {items.length > 0 && (
+        <div className="flex-1 flex flex-col p-4 sm:p-6 bg-zinc-50/50 overflow-y-auto">
+          <div className="max-w-3xl w-full mx-auto flex-1 flex flex-col space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-zinc-900">
+                  Paste timestamps
+                </h3>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  Format:{' '}
+                  <code className="px-1.5 py-0.5 rounded bg-zinc-200/70 text-zinc-800 font-mono"># Part 1</code>
+                  {' · '}
+                  <code className="px-1.5 py-0.5 rounded bg-zinc-200/70 text-zinc-800 font-mono">## Questions 1-5</code>
+                  {' · '}
+                  <code className="px-1.5 py-0.5 rounded bg-zinc-200/70 text-zinc-800 font-mono">00:15 - 00:42 Question 1</code>
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('study')}
-                  className="px-4 py-2 rounded-xl bg-slate-200/70 text-slate-700 text-sm font-semibold hover:bg-slate-200 transition-colors duration-150 cursor-pointer"
+                  onClick={() => handleRawTextChange(SAMPLE_TIMELINE)}
+                  className="h-8 px-2.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  Quay lại luyện nghe
+                  Load sample
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={handleApplyRaw}
-                disabled={previewParse.items.length === 0 && draftRawText.trim().length > 0}
-                className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs transition-colors duration-150 cursor-pointer"
-              >
-                Áp dụng timeline
-              </button>
+                {items.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('study')}
+                    className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Headphones className="w-3.5 h-3.5 shrink-0" />
+                    <span>Start practice ({items.length})</span>
+                  </button>
+                )}
+              </div>
             </div>
+
+            <textarea
+              rows={12}
+              value={draftRawText}
+              onChange={(e) => handleRawTextChange(e.target.value)}
+              aria-label="Paste timeline timestamps"
+              placeholder={`# Part 1\n## Questions 1-2\n00:05 - 00:18 Question 1: Introduction\n00:20 - 00:35 Question 2: Schedule\n\n# Part 2\n## Questions 3-4\n01:10 - 01:30 Question 3: Key advice`}
+              className="w-full flex-1 min-h-[240px] p-3.5 text-sm font-mono leading-relaxed bg-white border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-400 resize-y text-zinc-800 placeholder-zinc-400"
+            />
           </div>
         </div>
       ) : (
-        /* VIEW 2: LUYỆN NGHE (STUDY MODE) */
+        /* VIEW 2: PRACTICE (STUDY MODE) */
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* LEVEL 1: Part Filter Tabs (Surface-based Segmented Pills - ZERO BORDER FLICKER) */}
           {availableParts.length > 0 && (
-            <div className="px-4 py-2 bg-slate-100/60 border-b border-slate-100/80 flex items-center gap-1.5 overflow-x-auto shrink-0">
+            <div className="px-3 sm:px-4 py-2 bg-zinc-100/70 border-b border-zinc-200 flex items-center gap-1.5 overflow-x-auto shrink-0">
               <button
                 type="button"
                 onClick={() => setSelectedPart('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                   selectedPart === 'all'
-                    ? 'bg-white text-indigo-700 font-bold shadow-xs'
-                    : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                    ? 'bg-white text-zinc-900 font-bold shadow-2xs'
+                    : 'bg-transparent text-zinc-600 hover:text-zinc-900 hover:bg-white/60'
                 }`}
               >
-                Tất cả ({items.length})
+                All ({items.length})
               </button>
               {availableParts.map(({ name, count }) => (
                 <button
                   key={name}
                   type="button"
                   onClick={() => setSelectedPart(name)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                     selectedPart === name
-                      ? 'bg-white text-indigo-700 font-bold shadow-xs'
-                      : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                      ? 'bg-white text-zinc-900 font-bold shadow-2xs'
+                      : 'bg-transparent text-zinc-600 hover:text-zinc-900 hover:bg-white/60'
                   }`}
                 >
                   <span>{name}</span>
                   <span
                     className={`text-xs px-1.5 py-0.2 rounded-full tabular-nums ${
                       selectedPart === name
-                        ? 'bg-indigo-100 text-indigo-700 font-bold'
-                        : 'bg-slate-200/80 text-slate-500'
+                        ? 'bg-zinc-900 text-white font-medium'
+                        : 'bg-zinc-200/80 text-zinc-600'
                     }`}
                   >
                     {count}
@@ -521,21 +410,23 @@ export function TimelinePanel({
 
           {/* Quick Search Header if there are items */}
           {items.length > 0 && (
-            <div className="px-4 py-2 bg-white border-b border-slate-100/60 flex items-center justify-between gap-3 shrink-0">
+            <div className="px-3 sm:px-4 py-2 bg-white border-b border-zinc-200 flex items-center justify-between gap-3 shrink-0">
               <div className="relative flex-1 max-w-sm">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm câu hỏi..."
-                  className="w-full pl-8 pr-7 py-1.5 text-xs sm:text-sm bg-slate-100/80 hover:bg-slate-100 focus:bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-colors duration-150"
+                  aria-label="Filter questions"
+                  placeholder="Filter questions..."
+                  className="w-full h-9 pl-8 pr-7 text-sm bg-zinc-100 hover:bg-zinc-200/60 focus:bg-white rounded-lg border border-transparent focus:outline-none focus:border-zinc-300 transition-colors duration-150 text-zinc-900 placeholder-zinc-400"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    aria-label="Clear filter"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -543,8 +434,8 @@ export function TimelinePanel({
               </div>
 
               {searchQuery && (
-                <span className="text-xs font-semibold text-indigo-600 tabular-nums">
-                  Khớp {filteredItems.length} / {items.length} câu
+                <span className="text-xs font-medium text-zinc-600 tabular-nums">
+                  {filteredItems.length} / {items.length} items
                 </span>
               )}
             </div>
@@ -554,49 +445,49 @@ export function TimelinePanel({
           <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2">
             {items.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-4">
-                <div className="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 shadow-xs">
-                  <Headphones className="w-7 h-7" />
+                <div className="w-12 h-12 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600">
+                  <Headphones className="w-6 h-6" />
                 </div>
                 <div className="max-w-md space-y-1.5">
-                  <h3 className="text-base font-bold text-slate-900">
-                    Chưa có danh sách câu hỏi
+                  <h3 className="text-base font-bold text-zinc-900">
+                    No questions yet
                   </h3>
-                  <p className="text-sm text-slate-500 leading-relaxed">
-                    Dán mốc timeline từ mô tả YouTube để bắt đầu luyện nghe.
+                  <p className="text-sm text-zinc-500 leading-relaxed">
+                    Paste timestamps from a YouTube description or workbook to start practicing.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                   <button
                     type="button"
                     onClick={() => setActiveTab('editor')}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 transition-colors duration-150 shadow-xs cursor-pointer"
+                    className="h-9 px-4 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors duration-150 cursor-pointer"
                   >
-                    Dán timeline câu hỏi
+                    Paste timeline
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      setDraftRawText(SAMPLE_TIMELINE);
+                      handleRawTextChange(SAMPLE_TIMELINE);
                       setActiveTab('editor');
                     }}
-                    className="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-sm font-semibold hover:bg-indigo-100 transition-colors duration-150 cursor-pointer"
+                    className="h-9 px-4 rounded-lg bg-zinc-100 text-zinc-700 text-sm font-medium hover:bg-zinc-200 transition-colors duration-150 cursor-pointer"
                   >
-                    Dùng mẫu thử có sẵn
+                    Load sample
                   </button>
                 </div>
               </div>
             ) : filteredItems.length === 0 ? (
-              <div className="p-10 text-center text-sm text-slate-400 space-y-2">
-                <p>Không tìm thấy câu hỏi nào phù hợp với bộ lọc hiện tại.</p>
+              <div className="p-10 text-center text-sm text-zinc-400 space-y-2">
+                <p>No questions match the current filter.</p>
                 <button
                   type="button"
                   onClick={() => {
                     setSearchQuery('');
                     setSelectedPart('all');
                   }}
-                  className="text-indigo-600 font-semibold hover:underline cursor-pointer"
+                  className="text-zinc-900 font-medium hover:underline cursor-pointer"
                 >
-                  Xóa bộ lọc
+                  Clear filters
                 </button>
               </div>
             ) : (
@@ -615,21 +506,24 @@ export function TimelinePanel({
                 // LEVEL 2: Section divider between question groups
                 const prevItem = listIdx > 0 ? filteredItems[listIdx - 1]?.item : null;
                 const isNewSection = item.section && item.section !== prevItem?.section;
+                const openMenuUpward =
+                  filteredItems.length > 3 && listIdx >= filteredItems.length - 2;
 
                 if (isEditing) {
                   return (
                     <div
                       key={item.id}
-                      className="p-3.5 bg-slate-100/80 rounded-xl space-y-3 shadow-xs"
+                      className="p-3.5 bg-zinc-100 rounded-xl space-y-3 border border-zinc-200"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-slate-800">
-                          Sửa Câu {index + 1}
+                        <span className="text-sm font-bold text-zinc-900">
+                          Edit item #{index + 1}
                         </span>
                         <button
                           type="button"
                           onClick={() => setEditingIndex(null)}
-                          className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-white cursor-pointer"
+                          aria-label="Close edit form"
+                          className="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-white cursor-pointer"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -638,22 +532,22 @@ export function TimelinePanel({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs font-bold text-slate-700">
-                              Mốc bắt đầu
+                            <label className="text-xs font-medium text-zinc-700">
+                              Start time
                             </label>
                             <button
                               type="button"
                               onClick={() => setEditTimeToCurrent('start')}
-                              className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+                              className="text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:underline cursor-pointer"
                             >
-                              Giờ hiện tại ({formatTime(currentTime)})
+                              Use current ({formatTime(currentTime)})
                             </button>
                           </div>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => setEditStart((v) => nudgeTimeInput(v, -1))}
-                              className="px-2 py-1 rounded-lg bg-white text-xs font-mono font-bold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer"
+                              className="h-8 px-2 rounded-lg bg-white border border-zinc-200 text-xs font-mono font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
                             >
                               -1s
                             </button>
@@ -661,12 +555,13 @@ export function TimelinePanel({
                               type="text"
                               value={editStart}
                               onChange={(e) => setEditStart(e.target.value)}
-                              className="w-full px-2.5 py-1 text-sm font-mono font-bold bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                              aria-label="Start time"
+                              className="w-full h-8 px-2.5 text-sm font-mono font-medium bg-white border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-400"
                             />
                             <button
                               type="button"
                               onClick={() => setEditStart((v) => nudgeTimeInput(v, 1))}
-                              className="px-2 py-1 rounded-lg bg-white text-xs font-mono font-bold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer"
+                              className="h-8 px-2 rounded-lg bg-white border border-zinc-200 text-xs font-mono font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
                             >
                               +1s
                             </button>
@@ -675,22 +570,22 @@ export function TimelinePanel({
 
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-xs font-bold text-slate-700">
-                              Mốc kết thúc (để trống = tự suy)
+                            <label className="text-xs font-medium text-zinc-700">
+                              End time
                             </label>
                             <button
                               type="button"
                               onClick={() => setEditTimeToCurrent('end')}
-                              className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+                              className="text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:underline cursor-pointer"
                             >
-                              Giờ hiện tại ({formatTime(currentTime)})
+                              Use current ({formatTime(currentTime)})
                             </button>
                           </div>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => setEditEnd((v) => nudgeTimeInput(v, -1))}
-                              className="px-2 py-1 rounded-lg bg-white text-xs font-mono font-bold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer"
+                              className="h-8 px-2 rounded-lg bg-white border border-zinc-200 text-xs font-mono font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
                             >
                               -1s
                             </button>
@@ -698,13 +593,14 @@ export function TimelinePanel({
                               type="text"
                               value={editEnd}
                               onChange={(e) => setEditEnd(e.target.value)}
-                              placeholder="Tự động"
-                              className="w-full px-2.5 py-1 text-sm font-mono font-bold bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                              aria-label="End time"
+                              placeholder="Auto"
+                              className="w-full h-8 px-2.5 text-sm font-mono font-medium bg-white border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-400"
                             />
                             <button
                               type="button"
                               onClick={() => setEditEnd((v) => nudgeTimeInput(v, 1))}
-                              className="px-2 py-1 rounded-lg bg-white text-xs font-mono font-bold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer"
+                              className="h-8 px-2 rounded-lg bg-white border border-zinc-200 text-xs font-mono font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
                             >
                               +1s
                             </button>
@@ -717,30 +613,31 @@ export function TimelinePanel({
                           type="text"
                           value={editLabel}
                           onChange={(e) => setEditLabel(e.target.value)}
-                          placeholder="Tên / Nội dung câu..."
-                          className="w-full px-3 py-1.5 text-sm bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                          aria-label="Question label"
+                          placeholder="Question label..."
+                          className="w-full h-9 px-3 text-sm bg-white border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-400"
                         />
                       </div>
 
                       {editError && (
-                        <p className="text-xs text-rose-600 font-semibold">{editError}</p>
+                        <p className="text-xs text-rose-600 font-medium">{editError}</p>
                       )}
 
                       <div className="flex items-center justify-end gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() => setEditingIndex(null)}
-                          className="px-3 py-1 rounded-lg bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50 shadow-2xs cursor-pointer"
+                          className="h-8 px-3 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-600 hover:bg-zinc-50 cursor-pointer"
                         >
-                          Hủy
+                          Cancel
                         </button>
                         <button
                           type="button"
                           onClick={() => commitInlineEdit(index)}
-                          className="inline-flex items-center gap-1 px-3.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 shadow-xs cursor-pointer"
+                          className="h-8 inline-flex items-center gap-1 px-3.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
-                          Lưu
+                          Save
                         </button>
                       </div>
                     </div>
@@ -752,10 +649,10 @@ export function TimelinePanel({
                     {/* LEVEL 2: Section Header Divider */}
                     {isNewSection && (
                       <div className="pt-2.5 pb-1 flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-700 bg-slate-200/70 px-2.5 py-0.5 rounded-md">
+                        <span className="text-xs font-bold text-zinc-700 bg-zinc-200/70 px-2.5 py-0.5 rounded-md">
                           {item.section}
                         </span>
-                        <div className="h-px bg-slate-100 flex-1" />
+                        <div className="h-px bg-zinc-200 flex-1" />
                       </div>
                     )}
 
@@ -764,24 +661,35 @@ export function TimelinePanel({
                       ref={(el) => {
                         rowRefs.current[index] = el;
                       }}
+                      role="button"
+                      tabIndex={0}
+                      aria-current={isActive ? 'true' : undefined}
                       onClick={() => onSelectItem(index)}
-                      className={`relative min-h-[50px] px-3.5 py-2 rounded-xl transition-colors duration-150 cursor-pointer select-none flex items-center justify-between gap-3 ${
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onSelectItem(index);
+                        }
+                      }}
+                      className={`relative min-h-[50px] px-2.5 sm:px-3.5 py-2 rounded-lg transition-colors duration-150 cursor-pointer select-none flex items-center justify-between gap-2 sm:gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 ${
                         isActive
                           ? isLoopMode
-                            ? 'bg-amber-50/90 text-amber-950 font-semibold shadow-xs'
-                            : 'bg-indigo-50/90 text-indigo-950 font-semibold shadow-xs'
-                          : 'bg-slate-50/70 hover:bg-slate-100/90 text-slate-800'
+                            ? 'bg-amber-50 text-amber-950 font-medium'
+                            : 'bg-zinc-900/[0.06] text-zinc-950 font-medium'
+                          : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-800'
                       }`}
                     >
                       {/* Left: Play Trigger & Timestamps */}
                       <div className="flex items-center gap-2 shrink-0">
                         <div
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold tabular-nums transition-colors duration-150 ${
+                          title={isInferredEnd ? 'End time inferred from next item' : undefined}
+                          className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md text-xs font-mono font-medium tabular-nums transition-colors duration-150 ${
                             isActive
                               ? isLoopMode
-                                ? 'bg-amber-100/90 text-amber-900'
-                                : 'bg-indigo-100/90 text-indigo-900'
-                              : 'bg-white text-slate-700 shadow-2xs'
+                                ? 'bg-amber-500 text-white'
+                                : 'bg-zinc-900 text-white'
+                              : 'bg-white text-zinc-700 border border-zinc-200/80'
                           }`}
                         >
                           {isActive && isPlaying ? (
@@ -790,25 +698,20 @@ export function TimelinePanel({
                             <Play className="w-3.5 h-3.5 fill-current" />
                           )}
                           <span>{formatTime(item.start)}</span>
-                          <span className="text-slate-400 font-normal">→</span>
+                          <span className={isActive ? 'text-white/60' : 'text-zinc-400'}>→</span>
                           <span>
                             {effectiveEnd !== null ? formatTime(effectiveEnd) : '…'}
                           </span>
-                          {isInferredEnd && (
-                            <span className="text-xs font-sans font-normal text-slate-400">
-                              (tự suy)
-                            </span>
-                          )}
                         </div>
                       </div>
 
                       {/* Center: Question Label */}
                       <div className="flex-1 min-w-0 pr-1">
                         <p
-                          className={`text-sm sm:text-base font-semibold truncate ${
+                          className={`text-sm sm:text-base truncate ${
                             isActive
-                              ? 'text-slate-950 font-bold'
-                              : 'text-slate-800 hover:text-indigo-950'
+                              ? 'text-zinc-950 font-bold'
+                              : 'text-zinc-800 font-medium'
                           }`}
                           title={item.label}
                         >
@@ -819,7 +722,7 @@ export function TimelinePanel({
                       {/* Right: Duration & Quick 3-Dots Menu */}
                       <div className="flex items-center gap-2 shrink-0">
                         {itemDuration > 0 && (
-                          <span className="hidden sm:inline-block text-xs font-mono text-slate-400 tabular-nums">
+                          <span className="hidden sm:inline-block text-xs font-mono text-zinc-400 tabular-nums">
                             {Math.round(itemDuration)}s
                           </span>
                         )}
@@ -834,46 +737,58 @@ export function TimelinePanel({
                             onClick={() =>
                               setMenuOpenIndex(menuOpenIndex === index ? null : index)
                             }
-                            title="Tùy chọn câu"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/50 transition-colors duration-150 cursor-pointer"
+                            title="Item options"
+                            aria-label="Item options"
+                            aria-haspopup="menu"
+                            aria-expanded={menuOpenIndex === index}
+                            className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 hover:bg-zinc-200/60 transition-colors duration-150 cursor-pointer"
                           >
                             <MoreHorizontal className="w-4 h-4" />
                           </button>
 
                           {/* Action Popover Menu */}
                           {menuOpenIndex === index && (
-                            <div className="absolute right-0 top-full mt-1 w-36 bg-white border border-slate-100 rounded-xl shadow-lg py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
+                            <div
+                              role="menu"
+                              className={`absolute right-0 w-44 bg-white border border-zinc-200 rounded-xl shadow-lg py-1 z-30 ${
+                                openMenuUpward ? 'bottom-full mb-1' : 'top-full mt-1'
+                              }`}
+                            >
                               <button
                                 type="button"
+                                role="menuitem"
                                 onClick={(e) => handleReplayItem(index, e)}
-                                className="w-full px-3 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2 cursor-pointer"
+                                className="w-full px-3 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 flex items-center gap-2 cursor-pointer"
                               >
-                                <RotateCcw className="w-3.5 h-3.5 text-indigo-600" />
-                                <span>Nghe lại từ đầu</span>
+                                <RotateCcw className="w-3.5 h-3.5 text-zinc-600" />
+                                <span>Replay from start</span>
                               </button>
 
                               <button
                                 type="button"
+                                role="menuitem"
                                 onClick={(e) => handleToggleLoopItem(index, e)}
-                                className="w-full px-3 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-amber-50 hover:text-amber-700 flex items-center gap-2 cursor-pointer"
+                                className="w-full px-3 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-amber-50 hover:text-amber-800 flex items-center gap-2 cursor-pointer"
                               >
                                 <Repeat className="w-3.5 h-3.5 text-amber-600" />
-                                <span>{isLoopMode ? 'Tắt lặp câu' : 'Lặp lại câu này'}</span>
+                                <span>{isLoopMode ? 'Stop looping' : 'Loop this item'}</span>
                               </button>
 
-                              <div className="my-1 border-t border-slate-100" />
+                              <div className="my-1 border-t border-zinc-100" />
 
                               <button
                                 type="button"
+                                role="menuitem"
                                 onClick={() => startInlineEdit(index, item)}
-                                className="w-full px-3 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                                className="w-full px-3 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 flex items-center gap-2 cursor-pointer"
                               >
-                                <Pencil className="w-3.5 h-3.5 text-slate-500" />
-                                <span>Chỉnh sửa</span>
+                                <Pencil className="w-3.5 h-3.5 text-zinc-500" />
+                                <span>Edit</span>
                               </button>
 
                               <button
                                 type="button"
+                                role="menuitem"
                                 onClick={() => {
                                   onDeleteItem(index);
                                   setMenuOpenIndex(null);
@@ -881,7 +796,7 @@ export function TimelinePanel({
                                 className="w-full px-3 py-1.5 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                                <span>Xóa câu này</span>
+                                <span>Delete</span>
                               </button>
                             </div>
                           )}
