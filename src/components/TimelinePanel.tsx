@@ -54,8 +54,8 @@ interface TimelinePanelProps {
 /**
  * Animated Sound Wave Equalizer for currently playing questions (Zero layout shift).
  */
-function SoundWaveBars({ isAmber }: { isAmber?: boolean }) {
-  const barColor = isAmber ? 'bg-white' : 'bg-white';
+function SoundWaveBars() {
+  const barColor = 'bg-white';
   return (
     <div className="flex items-end gap-0.5 h-3.5 px-0.5 shrink-0" title="Playing" aria-hidden="true">
       <span
@@ -139,11 +139,16 @@ export function TimelinePanel({
     setDraftRawText(rawText);
   }, [rawText]);
 
-  // Smoothly keep the active timeline item visible in study mode.
+  // Smoothly keep the active timeline item visible in study mode and sync keyboard focus.
   useEffect(() => {
     if (activeIndex === null || activeTab !== 'study') return;
     const el = rowRefs.current[activeIndex];
-    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (!el) return;
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const activeEl = document.activeElement as HTMLDivElement | null;
+    if (activeEl && activeEl !== el && rowRefs.current.includes(activeEl)) {
+      el.focus({ preventScroll: true });
+    }
   }, [activeIndex, activeTab]);
 
   // Extract distinct Parts (Level 1) from items
@@ -664,7 +669,10 @@ export function TimelinePanel({
                       role="button"
                       tabIndex={0}
                       aria-current={isActive ? 'true' : undefined}
-                      onClick={() => onSelectItem(index)}
+                      onClick={(e) => {
+                        if (e.detail > 0) e.currentTarget.blur();
+                        onSelectItem(index);
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
@@ -674,9 +682,7 @@ export function TimelinePanel({
                       }}
                       className={`relative min-h-[50px] px-2.5 sm:px-3.5 py-2 rounded-lg transition-colors duration-150 cursor-pointer select-none flex items-center justify-between gap-2 sm:gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                         isActive
-                          ? isLoopMode
-                            ? 'bg-amber-50 text-amber-950 font-medium'
-                            : 'bg-blue-50/90 text-blue-950 font-medium'
+                          ? 'bg-blue-50/90 text-blue-950 font-medium'
                           : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-800'
                       }`}
                     >
@@ -686,14 +692,12 @@ export function TimelinePanel({
                           title={isInferredEnd ? 'End time inferred from next item' : undefined}
                           className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md text-xs font-mono font-medium tabular-nums transition-colors duration-150 ${
                             isActive
-                              ? isLoopMode
-                                ? 'bg-amber-500 text-white'
-                                : 'bg-blue-600 text-white'
+                              ? 'bg-blue-600 text-white'
                               : 'bg-white text-zinc-700 border border-zinc-200/80'
                           }`}
                         >
                           {isActive && isPlaying ? (
-                            <SoundWaveBars isAmber={isLoopMode} />
+                            <SoundWaveBars />
                           ) : (
                             <Play className="w-3.5 h-3.5 fill-current" />
                           )}

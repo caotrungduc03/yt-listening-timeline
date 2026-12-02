@@ -161,9 +161,7 @@ export function PlayerPanel({
         {/* Full-Width Scrub Bar along top edge */}
         <div className="relative h-1.5 bg-zinc-200 group">
           <div
-            className={`h-full transition-[width] duration-100 ${
-              isLooping ? 'bg-amber-500' : isContinuous ? 'bg-emerald-600' : 'bg-blue-600'
-            }`}
+            className="h-full bg-blue-600 transition-[width] duration-100"
             style={{ width: `${segmentProgress}%` }}
           />
           <input
@@ -185,15 +183,7 @@ export function PlayerPanel({
           <div className="min-w-0 flex items-center justify-between gap-3">
             {activeItem && activeIndex !== null ? (
               <div className="flex items-center gap-2 min-w-0 flex-1">
-                <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-md font-mono font-bold text-xs tabular-nums shrink-0 ${
-                    isLooping
-                      ? 'bg-amber-500 text-white'
-                      : isContinuous
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-blue-600 text-white'
-                  }`}
-                >
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md font-mono font-bold text-xs tabular-nums shrink-0 bg-blue-600 text-white">
                   #{activeIndex + 1}
                 </span>
                 <p
@@ -220,11 +210,7 @@ export function PlayerPanel({
               </div>
             )}
 
-            <span
-              className={`font-mono text-xs font-medium tabular-nums shrink-0 ${
-                isLooping ? 'text-amber-600' : 'text-zinc-500'
-              }`}
-            >
+            <span className="font-mono text-xs font-medium tabular-nums shrink-0 text-zinc-500">
               {formatTime(currentSegmentElapsed)}
               <span className="text-zinc-300 mx-1">/</span>
               <span>
@@ -261,11 +247,7 @@ export function PlayerPanel({
               onClick={onTogglePlayPause}
               disabled={!isReady}
               title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-              className={`h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed ${
-                isLooping
-                  ? 'bg-amber-500 text-white hover:bg-amber-600'
-                  : 'bg-blue-600 text-white hover:bg-blue-700'
-              }`}
+              className="h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap bg-blue-600 text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed"
             >
               {isPlaying ? (
                 <>

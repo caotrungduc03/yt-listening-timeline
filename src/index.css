@@ -22,6 +22,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Thin subtle scrollbars across all scrollable panels */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d8 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #d4d4d8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #a1a1aa;
+}
+
 /* Custom accessible scrub slider overlaid on Bottom Audio Deck */
 .audio-range-slider {
   -webkit-appearance: none;

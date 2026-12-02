@@ -53,13 +53,17 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] bg-white border-r border-zinc-200 flex flex-col h-full select-none shadow-2xl lg:shadow-none transform transition-transform duration-200 ease-out ${
+        className={`fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] bg-white border-r border-zinc-200 h-full select-none shadow-2xl lg:shadow-none transform transition-transform duration-200 ease-out lg:static lg:translate-x-0 lg:shrink-0 lg:overflow-hidden lg:transition-[width,opacity] lg:duration-200 lg:ease-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         } ${
-          isDesktopOpen ? 'lg:static lg:translate-x-0 lg:shrink-0' : 'lg:hidden'
+          isDesktopOpen
+            ? 'lg:w-72 lg:opacity-100 lg:border-r'
+            : 'lg:w-0 lg:opacity-0 lg:border-r-0 lg:pointer-events-none'
         }`}
+        aria-hidden={!isOpen && !isDesktopOpen}
       >
-        {/* Top Bar: Library title + New + Refresh */}
+        <div className="w-72 max-w-[85vw] lg:w-72 h-full flex flex-col shrink-0">
+          {/* Top Bar: Library title + New + Refresh */}
         <div className="h-13 px-3 border-b border-zinc-200 flex items-center justify-between gap-2 shrink-0">
           <h2 className="font-bold text-sm text-zinc-900 truncate pl-1">
             Library
@@ -135,7 +139,8 @@ export function Sidebar({
                   role="button"
                   tabIndex={0}
                   aria-current={isSelected ? 'true' : undefined}
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (e.detail > 0) e.currentTarget.blur();
                     setConfirmDeleteId(null);
                     onSelectLesson(lesson);
                     onClose();
@@ -224,6 +229,7 @@ export function Sidebar({
           <span className="tabular-nums font-medium text-zinc-700">
             {lessons.length} {lessons.length === 1 ? 'lesson' : 'lessons'}
           </span>
+        </div>
         </div>
       </aside>
     </>
