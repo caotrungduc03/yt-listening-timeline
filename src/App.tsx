@@ -500,12 +500,12 @@ export function App() {
           role="status"
           className={`fixed top-14 right-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-xl shadow-lg text-xs font-medium ${
             toast.kind === 'success'
-              ? 'bg-zinc-900 text-white'
+              ? 'bg-emerald-700 text-white'
               : 'bg-rose-600 text-white'
           }`}
         >
           {toast.kind === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-100 shrink-0" />
           ) : (
             <XCircle className="w-4 h-4 text-rose-100 shrink-0" />
           )}

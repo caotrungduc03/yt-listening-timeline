@@ -294,7 +294,7 @@ export function TimelinePanel({
             onClick={() => setActiveTab('study')}
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors duration-150 cursor-pointer whitespace-nowrap ${
               activeTab === 'study'
-                ? 'bg-white text-zinc-900 font-medium shadow-2xs'
+                ? 'bg-white text-blue-700 font-medium shadow-2xs'
                 : 'bg-transparent text-zinc-600 hover:text-zinc-900'
             }`}
           >
@@ -306,7 +306,7 @@ export function TimelinePanel({
             onClick={() => setActiveTab('editor')}
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors duration-150 cursor-pointer whitespace-nowrap ${
               activeTab === 'editor'
-                ? 'bg-white text-zinc-900 font-medium shadow-2xs'
+                ? 'bg-white text-blue-700 font-medium shadow-2xs'
                 : 'bg-transparent text-zinc-600 hover:text-zinc-900'
             }`}
           >
@@ -338,7 +338,7 @@ export function TimelinePanel({
                 <button
                   type="button"
                   onClick={() => handleRawTextChange(SAMPLE_TIMELINE)}
-                  className="h-8 px-2.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-8 px-2.5 rounded-lg text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Load sample
                 </button>
@@ -346,7 +346,7 @@ export function TimelinePanel({
                   <button
                     type="button"
                     onClick={() => setActiveTab('study')}
-                    className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors cursor-pointer whitespace-nowrap"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Headphones className="w-3.5 h-3.5 shrink-0" />
                     <span>Start practice ({items.length})</span>
@@ -361,7 +361,7 @@ export function TimelinePanel({
               onChange={(e) => handleRawTextChange(e.target.value)}
               aria-label="Paste timeline timestamps"
               placeholder={`# Part 1\n## Questions 1-2\n00:05 - 00:18 Question 1: Introduction\n00:20 - 00:35 Question 2: Schedule\n\n# Part 2\n## Questions 3-4\n01:10 - 01:30 Question 3: Key advice`}
-              className="w-full flex-1 min-h-[240px] p-3.5 text-sm font-mono leading-relaxed bg-white border border-zinc-200 rounded-xl focus:outline-none focus:border-zinc-400 resize-y text-zinc-800 placeholder-zinc-400"
+              className="w-full flex-1 min-h-[240px] p-3.5 text-sm font-mono leading-relaxed bg-white border border-zinc-200 rounded-xl focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 resize-y text-zinc-800 placeholder-zinc-400"
             />
           </div>
         </div>
@@ -376,7 +376,7 @@ export function TimelinePanel({
                 onClick={() => setSelectedPart('all')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                   selectedPart === 'all'
-                    ? 'bg-white text-zinc-900 font-bold shadow-2xs'
+                    ? 'bg-white text-blue-700 font-bold shadow-2xs'
                     : 'bg-transparent text-zinc-600 hover:text-zinc-900 hover:bg-white/60'
                 }`}
               >
@@ -389,7 +389,7 @@ export function TimelinePanel({
                   onClick={() => setSelectedPart(name)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                     selectedPart === name
-                      ? 'bg-white text-zinc-900 font-bold shadow-2xs'
+                      ? 'bg-white text-blue-700 font-bold shadow-2xs'
                       : 'bg-transparent text-zinc-600 hover:text-zinc-900 hover:bg-white/60'
                   }`}
                 >
@@ -397,7 +397,7 @@ export function TimelinePanel({
                   <span
                     className={`text-xs px-1.5 py-0.2 rounded-full tabular-nums ${
                       selectedPart === name
-                        ? 'bg-zinc-900 text-white font-medium'
+                        ? 'bg-blue-100 text-blue-700 font-medium'
                         : 'bg-zinc-200/80 text-zinc-600'
                     }`}
                   >
@@ -419,7 +419,7 @@ export function TimelinePanel({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   aria-label="Filter questions"
                   placeholder="Filter questions..."
-                  className="w-full h-9 pl-8 pr-7 text-sm bg-zinc-100 hover:bg-zinc-200/60 focus:bg-white rounded-lg border border-transparent focus:outline-none focus:border-zinc-300 transition-colors duration-150 text-zinc-900 placeholder-zinc-400"
+                  className="w-full h-9 pl-8 pr-7 text-sm bg-zinc-100 hover:bg-zinc-200/60 focus:bg-white rounded-lg border border-transparent focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 transition-colors duration-150 text-zinc-900 placeholder-zinc-400"
                 />
                 {searchQuery && (
                   <button
@@ -445,7 +445,7 @@ export function TimelinePanel({
           <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2">
             {items.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-600">
+                <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
                   <Headphones className="w-6 h-6" />
                 </div>
                 <div className="max-w-md space-y-1.5">
@@ -460,7 +460,7 @@ export function TimelinePanel({
                   <button
                     type="button"
                     onClick={() => setActiveTab('editor')}
-                    className="h-9 px-4 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors duration-150 cursor-pointer"
+                    className="h-9 px-4 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors duration-150 cursor-pointer"
                   >
                     Paste timeline
                   </button>
@@ -485,7 +485,7 @@ export function TimelinePanel({
                     setSearchQuery('');
                     setSelectedPart('all');
                   }}
-                  className="text-zinc-900 font-medium hover:underline cursor-pointer"
+                  className="text-blue-600 font-medium hover:underline cursor-pointer"
                 >
                   Clear filters
                 </button>
@@ -538,7 +538,7 @@ export function TimelinePanel({
                             <button
                               type="button"
                               onClick={() => setEditTimeToCurrent('start')}
-                              className="text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:underline cursor-pointer"
+                              className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
                             >
                               Use current ({formatTime(currentTime)})
                             </button>
@@ -576,7 +576,7 @@ export function TimelinePanel({
                             <button
                               type="button"
                               onClick={() => setEditTimeToCurrent('end')}
-                              className="text-xs font-medium text-zinc-700 hover:text-zinc-950 hover:underline cursor-pointer"
+                              className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline cursor-pointer"
                             >
                               Use current ({formatTime(currentTime)})
                             </button>
@@ -634,7 +634,7 @@ export function TimelinePanel({
                         <button
                           type="button"
                           onClick={() => commitInlineEdit(index)}
-                          className="h-8 inline-flex items-center gap-1 px-3.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 cursor-pointer"
+                          className="h-8 inline-flex items-center gap-1 px-3.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                           Save
@@ -672,11 +672,11 @@ export function TimelinePanel({
                           onSelectItem(index);
                         }
                       }}
-                      className={`relative min-h-[50px] px-2.5 sm:px-3.5 py-2 rounded-lg transition-colors duration-150 cursor-pointer select-none flex items-center justify-between gap-2 sm:gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 ${
+                      className={`relative min-h-[50px] px-2.5 sm:px-3.5 py-2 rounded-lg transition-colors duration-150 cursor-pointer select-none flex items-center justify-between gap-2 sm:gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                         isActive
                           ? isLoopMode
                             ? 'bg-amber-50 text-amber-950 font-medium'
-                            : 'bg-zinc-900/[0.06] text-zinc-950 font-medium'
+                            : 'bg-blue-50/90 text-blue-950 font-medium'
                           : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-800'
                       }`}
                     >
@@ -688,7 +688,7 @@ export function TimelinePanel({
                             isActive
                               ? isLoopMode
                                 ? 'bg-amber-500 text-white'
-                                : 'bg-zinc-900 text-white'
+                                : 'bg-blue-600 text-white'
                               : 'bg-white text-zinc-700 border border-zinc-200/80'
                           }`}
                         >

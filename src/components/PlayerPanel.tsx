@@ -162,7 +162,7 @@ export function PlayerPanel({
         <div className="relative h-1.5 bg-zinc-200 group">
           <div
             className={`h-full transition-[width] duration-100 ${
-              isLooping ? 'bg-amber-500' : isContinuous ? 'bg-emerald-600' : 'bg-zinc-900'
+              isLooping ? 'bg-amber-500' : isContinuous ? 'bg-emerald-600' : 'bg-blue-600'
             }`}
             style={{ width: `${segmentProgress}%` }}
           />
@@ -191,7 +191,7 @@ export function PlayerPanel({
                       ? 'bg-amber-500 text-white'
                       : isContinuous
                         ? 'bg-emerald-600 text-white'
-                        : 'bg-zinc-900 text-white'
+                        : 'bg-blue-600 text-white'
                   }`}
                 >
                   #{activeIndex + 1}
@@ -264,7 +264,7 @@ export function PlayerPanel({
               className={`h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed ${
                 isLooping
                   ? 'bg-amber-500 text-white hover:bg-amber-600'
-                  : 'bg-zinc-900 text-white hover:bg-zinc-800'
+                  : 'bg-blue-600 text-white hover:bg-blue-700'
               }`}
             >
               {isPlaying ? (
@@ -365,7 +365,7 @@ export function PlayerPanel({
               aria-label={showVideo ? 'Hide video' : 'Show YouTube video'}
               className={`h-9 w-9 inline-flex items-center justify-center rounded-lg cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                 showVideo && videoId
-                  ? 'bg-zinc-900 text-white hover:bg-zinc-800'
+                  ? 'bg-blue-600 text-white hover:bg-blue-700'
                   : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900'
               }`}
             >

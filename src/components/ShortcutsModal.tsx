@@ -40,7 +40,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
       >
         <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-700 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
               <Keyboard className="w-4 h-4" />
             </div>
             <h3 id="shortcuts-modal-title" className="text-sm font-bold text-zinc-900">
@@ -83,7 +83,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-4 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition-colors cursor-pointer"
+            className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition-colors cursor-pointer"
           >
             Done
           </button>

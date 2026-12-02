@@ -68,15 +68,15 @@ export function LessonHeader({
               onClick={onToggleSidebar}
               title={isDesktopSidebarOpen ? 'Hide library' : 'Show library'}
               aria-label="Toggle library sidebar"
-              className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer shrink-0"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer shrink-0"
             >
-              <PanelLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+              <PanelLeft className="w-4 h-4" />
             </button>
           )}
 
           {showInputs ? (
-            /* Edit / New Lesson Mode: Title (first) + YouTube URL (second), constrained to max-w-3xl */
-            <div className="order-last sm:order-none w-full sm:w-auto sm:flex-1 max-w-3xl flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
+            /* Edit / New Lesson Mode: Title (first) + YouTube URL (second), full width */
+            <div className="order-last sm:order-none w-full sm:w-auto sm:flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
               <div className="relative flex-1 min-w-0">
                 <Type className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -85,7 +85,7 @@ export function LessonHeader({
                   onChange={(e) => onTitleChange(e.target.value)}
                   aria-label="Lesson title"
                   placeholder={videoId ? `Lesson title (${videoId})...` : 'Lesson title...'}
-                  className="w-full h-9 pl-9 pr-3 text-sm font-normal text-zinc-900 bg-zinc-100 rounded-lg border border-transparent focus:outline-none focus:bg-white focus:border-zinc-300 transition-colors duration-150 placeholder-zinc-400"
+                  className="w-full h-9 pl-9 pr-3 text-sm font-normal text-zinc-900 bg-zinc-100 rounded-lg border border-transparent focus:outline-none focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 transition-colors duration-150 placeholder-zinc-400"
                 />
               </div>
 
@@ -102,7 +102,7 @@ export function LessonHeader({
                   } text-sm font-normal rounded-lg border focus:outline-none focus:bg-white transition-colors duration-150 placeholder-zinc-400 ${
                     hasInvalidUrl
                       ? 'border-rose-400 text-rose-900 bg-rose-50/60'
-                      : 'border-transparent bg-zinc-100 focus:border-zinc-300 text-zinc-900'
+                      : 'border-transparent bg-zinc-100 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 text-zinc-900'
                   }`}
                 />
                 {videoId && (
@@ -191,7 +191,7 @@ export function LessonHeader({
             type="button"
             onClick={onSave}
             disabled={!videoId || isSaving}
-            className="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+            className="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
             title="Save lesson (Ctrl+S)"
           >
             {isSaving ? (

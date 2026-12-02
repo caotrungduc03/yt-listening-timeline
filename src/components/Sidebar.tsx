@@ -72,7 +72,7 @@ export function Sidebar({
                 onNewLesson();
                 onClose();
               }}
-              className="h-8 inline-flex items-center justify-center gap-1 px-2.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors cursor-pointer whitespace-nowrap"
+              className="h-8 inline-flex items-center justify-center gap-1 px-2.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>New</span>
@@ -86,7 +86,7 @@ export function Sidebar({
               aria-label="Refresh library"
               className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200 disabled:opacity-50 transition-colors cursor-pointer shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-zinc-900' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-blue-600' : ''}`} />
             </button>
 
             <button
@@ -96,7 +96,7 @@ export function Sidebar({
               aria-label="Close library"
               className="lg:hidden h-8 w-8 inline-flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition-colors cursor-pointer shrink-0"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -111,7 +111,7 @@ export function Sidebar({
               onChange={(e) => onSearchChange(e.target.value)}
               aria-label="Search lessons"
               placeholder="Search lessons..."
-              className="w-full h-9 pl-9 pr-3 text-sm bg-zinc-100 rounded-lg border border-transparent focus:outline-none focus:bg-white focus:border-zinc-300 text-zinc-900 placeholder-zinc-400 transition-colors duration-150"
+              className="w-full h-9 pl-9 pr-3 text-sm bg-zinc-100 rounded-lg border border-transparent focus:outline-none focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 text-zinc-900 placeholder-zinc-400 transition-colors duration-150"
             />
           </div>
         </div>
@@ -149,9 +149,9 @@ export function Sidebar({
                       onClose();
                     }
                   }}
-                  className={`p-2.5 rounded-lg cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 ${
+                  className={`p-2.5 rounded-lg cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     isSelected
-                      ? 'bg-zinc-100 text-zinc-950 font-medium'
+                      ? 'bg-blue-50 text-blue-950 font-medium'
                       : 'hover:bg-zinc-50 text-zinc-700'
                   }`}
                 >
@@ -159,7 +159,7 @@ export function Sidebar({
                     <div className="min-w-0 flex-1">
                       <div
                         className={`text-sm font-medium truncate ${
-                          isSelected ? 'text-zinc-950 font-bold' : 'text-zinc-800'
+                          isSelected ? 'text-blue-950 font-bold' : 'text-zinc-800'
                         }`}
                       >
                         {lesson.title || `Video ${lesson.videoId}`}
