@@ -65,7 +65,7 @@ function loadYouTubeApi(): Promise<YTNamespace> {
         resolve(window.YT);
       } else {
         ytApiPromise = null;
-        reject(new Error('YouTube IFrame API không khởi tạo được'));
+        reject(new Error('Failed to initialize YouTube IFrame API'));
       }
     };
 
@@ -78,7 +78,7 @@ function loadYouTubeApi(): Promise<YTNamespace> {
       script.async = true;
       script.onerror = () => {
         ytApiPromise = null;
-        reject(new Error('Không thể tải YouTube IFrame API (kiểm tra kết nối mạng)'));
+        reject(new Error('Could not load YouTube IFrame API (check your internet connection)'));
       };
       document.head.appendChild(script);
     }
@@ -90,16 +90,16 @@ function loadYouTubeApi(): Promise<YTNamespace> {
 function mapYouTubeError(code: number): string {
   switch (code) {
     case 2:
-      return 'Link hoặc Video ID YouTube không hợp lệ.';
+      return 'Invalid YouTube URL or Video ID.';
     case 5:
-      return 'Trình phát HTML5 gặp lỗi với video này.';
+      return 'HTML5 player error for this video.';
     case 100:
-      return 'Không tìm thấy video (có thể đã bị xóa hoặc để chế độ Riêng tư / Private).';
+      return 'Video not found (it may be deleted or set to Private).';
     case 101:
     case 150:
-      return 'Video không cho phép nhúng ngoài YouTube (hãy kiểm tra cài đặt Nhúng và đặt chế độ Công khai hoặc Không công khai / Unlisted).';
+      return 'Video does not allow embedding (check embed settings or use a Public/Unlisted video).';
     default:
-      return `Không phát được video YouTube (mã lỗi ${code}).`;
+      return `Unable to play YouTube video (error code ${code}).`;
   }
 }
 
@@ -123,6 +123,7 @@ export interface UseYouTubePlayerResult {
   togglePlayPause: () => void;
   replayCurrent: () => void;
   seekBy: (deltaSeconds: number) => void;
+  seekTo: (targetSeconds: number) => void;
   setRate: (rate: number) => void;
 }
 
@@ -334,7 +335,7 @@ export function useYouTubePlayer({
       })
       .catch((err) => {
         if (!cancelled) {
-          setErrorMessage(err instanceof Error ? err.message : 'Lỗi tải trình phát YouTube');
+          setErrorMessage(err instanceof Error ? err.message : 'Failed to load YouTube player');
         }
       });
 
@@ -509,6 +510,19 @@ export function useYouTubePlayer({
     setCurrentTime(next);
   }, [isReady]);
 
+  const seekTo = useCallback((targetSeconds: number) => {
+    const player = playerRef.current;
+    if (!player || !isReady) return;
+
+    const dur = player.getDuration() || durationRef.current;
+    const clamped = Math.max(0, dur > 0 ? Math.min(dur, targetSeconds) : targetSeconds);
+
+    pausedAtEndRef.current = false;
+    seekGuardUntilRef.current = Date.now() + 450;
+    player.seekTo(clamped, true);
+    setCurrentTime(clamped);
+  }, [isReady]);
+
   const setRate = useCallback((rate: number) => {
     playbackRateRef.current = rate;
     setPlaybackRate(rate);
@@ -528,6 +542,7 @@ export function useYouTubePlayer({
     togglePlayPause,
     replayCurrent,
     seekBy,
+    seekTo,
     setRate,
   };
 }
