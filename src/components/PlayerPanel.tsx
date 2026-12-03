@@ -252,12 +252,12 @@ export function PlayerPanel({
               {isPlaying ? (
                 <>
                   <Pause className="w-4 h-4 fill-current shrink-0" />
-                  <span className="w-11 text-left">Pause</span>
+                  <span>Pause</span>
                 </>
               ) : (
                 <>
                   <Play className="w-4 h-4 fill-current shrink-0" />
-                  <span className="w-11 text-left">Play</span>
+                  <span>Play</span>
                 </>
               )}
             </button>

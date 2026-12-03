@@ -6,8 +6,6 @@ import {
   MoreHorizontal,
   Pencil,
   Play,
-  Repeat,
-  RotateCcw,
   Search,
   Trash2,
   X,
@@ -19,7 +17,7 @@ import {
   parseTimelineText,
   parseTimeString,
 } from '../lib/timelineParser';
-import type { PlaybackMode, TimelineItem } from '../types';
+import type { TimelineItem } from '../types';
 
 const SAMPLE_TIMELINE = `# Part 1
 ## Questions 1-2
@@ -43,12 +41,10 @@ interface TimelinePanelProps {
   isPlaying: boolean;
   duration: number;
   currentTime: number;
-  playbackMode: PlaybackMode;
   onSelectItem: (index: number) => void;
   onApplyRawText: (rawText: string, items: TimelineItem[]) => void;
   onUpdateItem: (index: number, updated: TimelineItem) => void;
   onDeleteItem: (index: number) => void;
-  onPlaybackModeChange?: (mode: PlaybackMode) => void;
 }
 
 /**
@@ -85,12 +81,10 @@ export function TimelinePanel({
   isPlaying,
   duration,
   currentTime,
-  playbackMode,
   onSelectItem,
   onApplyRawText,
   onUpdateItem,
   onDeleteItem,
-  onPlaybackModeChange,
 }: TimelinePanelProps) {
   // View mode: 'study' (Practice) or 'editor' (Edit timeline)
   const [activeTab, setActiveTab] = useState<'study' | 'editor'>(
@@ -255,27 +249,6 @@ export function TimelinePanel({
     setDraftRawText(nextText);
     const parsed = parseTimelineText(nextText);
     onApplyRawText(nextText, parsed.items);
-  };
-
-  const handleReplayItem = (index: number, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    onSelectItem(index);
-    setMenuOpenIndex(null);
-  };
-
-  const handleToggleLoopItem = (index: number, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    if (onPlaybackModeChange) {
-      if (activeIndex === index && playbackMode === 'loop') {
-        onPlaybackModeChange('pause');
-      } else {
-        onSelectItem(index);
-        onPlaybackModeChange('loop');
-      }
-    } else {
-      onSelectItem(index);
-    }
-    setMenuOpenIndex(null);
   };
 
   return (
@@ -500,7 +473,6 @@ export function TimelinePanel({
                 const isEditing = editingIndex === index;
                 const effectiveEnd = getEffectiveEnd(items, index, duration);
                 const isInferredEnd = item.end === null && effectiveEnd !== null;
-                const isLoopMode = isActive && playbackMode === 'loop';
 
                 const itemDuration =
                   effectiveEnd !== null && effectiveEnd > item.start
@@ -753,32 +725,10 @@ export function TimelinePanel({
                           {menuOpenIndex === index && (
                             <div
                               role="menu"
-                              className={`absolute right-0 w-44 bg-white border border-zinc-200 rounded-xl shadow-lg py-1 z-30 ${
+                              className={`absolute right-0 w-32 bg-white border border-zinc-200 rounded-xl shadow-lg py-1 z-30 ${
                                 openMenuUpward ? 'bottom-full mb-1' : 'top-full mt-1'
                               }`}
                             >
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={(e) => handleReplayItem(index, e)}
-                                className="w-full px-3 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 flex items-center gap-2 cursor-pointer"
-                              >
-                                <RotateCcw className="w-3.5 h-3.5 text-zinc-600" />
-                                <span>Replay from start</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={(e) => handleToggleLoopItem(index, e)}
-                                className="w-full px-3 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-amber-50 hover:text-amber-800 flex items-center gap-2 cursor-pointer"
-                              >
-                                <Repeat className="w-3.5 h-3.5 text-amber-600" />
-                                <span>{isLoopMode ? 'Stop looping' : 'Loop this item'}</span>
-                              </button>
-
-                              <div className="my-1 border-t border-zinc-100" />
-
                               <button
                                 type="button"
                                 role="menuitem"

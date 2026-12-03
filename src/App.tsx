@@ -454,12 +454,10 @@ export function App() {
               isPlaying={player.isPlaying}
               duration={player.duration}
               currentTime={player.currentTime}
-              playbackMode={playbackMode}
               onSelectItem={handleSelectItem}
               onApplyRawText={handleApplyRawText}
               onUpdateItem={handleUpdateItem}
               onDeleteItem={handleDeleteItem}
-              onPlaybackModeChange={setPlaybackMode}
             />
           </div>
         </main>
