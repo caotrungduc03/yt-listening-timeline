@@ -1,6 +1,6 @@
 {
   "name": "yt-listening-timeline",
-  "description": "Local Vite app for practicing English listening from YouTube audio with saved question timelines",
+  "description": "Practice English listening from YouTube audio with structured 3-level timelines, segment looping, playback speed control, and local JSON storage.",
   "private": true,
   "version": "0.1.0",
   "type": "module",
