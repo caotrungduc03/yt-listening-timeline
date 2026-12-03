@@ -247,17 +247,17 @@ export function PlayerPanel({
               onClick={onTogglePlayPause}
               disabled={!isReady}
               title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-              className="h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap bg-blue-600 text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed"
+              className="h-9 w-24 inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap bg-blue-600 text-white hover:bg-blue-700 disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed"
             >
               {isPlaying ? (
                 <>
                   <Pause className="w-4 h-4 fill-current shrink-0" />
-                  <span>Pause</span>
+                  <span className="w-11 text-left">Pause</span>
                 </>
               ) : (
                 <>
-                  <Play className="w-4 h-4 fill-current ml-0.5 shrink-0" />
-                  <span>Play</span>
+                  <Play className="w-4 h-4 fill-current shrink-0" />
+                  <span className="w-11 text-left">Play</span>
                 </>
               )}
             </button>
@@ -302,7 +302,7 @@ export function PlayerPanel({
               type="button"
               onClick={handleCycleMode}
               title="Click to cycle mode: Stop at end → Loop → Continuous (Press L to toggle loop)"
-              className={`h-9 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
+              className={`h-9 w-[116px] inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
                 isLooping
                   ? 'bg-amber-500 text-white hover:bg-amber-600'
                   : isContinuous
@@ -323,7 +323,7 @@ export function PlayerPanel({
               ) : (
                 <>
                   <PauseCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Stop at end</span>
+                  <span>Stop at end</span>
                 </>
               )}
             </button>
@@ -333,7 +333,7 @@ export function PlayerPanel({
               type="button"
               onClick={handleCycleSpeed}
               title={`Playback speed: ${playbackRate}x (click to cycle)`}
-              className="h-9 px-2.5 inline-flex items-center justify-center rounded-lg text-xs font-mono font-medium bg-zinc-100 text-zinc-800 hover:bg-zinc-200 cursor-pointer transition-colors tabular-nums whitespace-nowrap"
+              className="h-9 w-14 inline-flex items-center justify-center rounded-lg text-xs font-mono font-medium bg-zinc-100 text-zinc-800 hover:bg-zinc-200 cursor-pointer transition-colors tabular-nums whitespace-nowrap"
             >
               {playbackRate}x
             </button>
