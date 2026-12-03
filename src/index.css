@@ -110,3 +110,20 @@
 .audio-range-slider:disabled::-moz-range-thumb {
   display: none;
 }
+
+@keyframes sound-wave-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.sound-wave-bar {
+  transform-origin: bottom;
+  animation-name: sound-wave-bar;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}

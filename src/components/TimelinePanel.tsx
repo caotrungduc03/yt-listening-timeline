@@ -55,24 +55,23 @@ interface TimelinePanelProps {
  * Animated Sound Wave Equalizer for currently playing questions (Zero layout shift).
  */
 function SoundWaveBars() {
-  const barColor = 'bg-white';
   return (
-    <div className="flex items-end gap-0.5 h-3.5 px-0.5 shrink-0" title="Playing" aria-hidden="true">
+    <div
+      className="w-3.5 h-3.5 inline-flex items-end justify-center gap-[2px] shrink-0 overflow-hidden"
+      title="Playing"
+      aria-hidden="true"
+    >
       <span
-        className={`w-0.5 ${barColor} rounded-full animate-pulse h-2`}
-        style={{ animationDuration: '500ms' }}
+        className="w-[2px] h-full bg-white rounded-full sound-wave-bar"
+        style={{ animationDuration: '600ms', animationDelay: '0ms' }}
       />
       <span
-        className={`w-0.5 ${barColor} rounded-full animate-bounce h-3.5`}
-        style={{ animationDuration: '400ms' }}
+        className="w-[2px] h-full bg-white rounded-full sound-wave-bar"
+        style={{ animationDuration: '450ms', animationDelay: '-150ms' }}
       />
       <span
-        className={`w-0.5 ${barColor} rounded-full animate-pulse h-1.5`}
-        style={{ animationDuration: '650ms' }}
-      />
-      <span
-        className={`w-0.5 ${barColor} rounded-full animate-bounce h-3`}
-        style={{ animationDuration: '500ms' }}
+        className="w-[2px] h-full bg-white rounded-full sound-wave-bar"
+        style={{ animationDuration: '550ms', animationDelay: '-300ms' }}
       />
     </div>
   );
@@ -693,13 +692,13 @@ export function TimelinePanel({
                           className={`inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md text-xs font-mono font-medium tabular-nums transition-colors duration-150 ${
                             isActive
                               ? 'bg-blue-600 text-white'
-                              : 'bg-white text-zinc-700 border border-zinc-200/80'
+                              : 'bg-white text-zinc-700 ring-1 ring-inset ring-zinc-200/80'
                           }`}
                         >
                           {isActive && isPlaying ? (
                             <SoundWaveBars />
                           ) : (
-                            <Play className="w-3.5 h-3.5 fill-current" />
+                            <Play className="w-3.5 h-3.5 fill-current shrink-0" />
                           )}
                           <span>{formatTime(item.start)}</span>
                           <span className={isActive ? 'text-white/60' : 'text-zinc-400'}>→</span>
@@ -727,7 +726,7 @@ export function TimelinePanel({
                       <div className="flex items-center gap-2 shrink-0">
                         {itemDuration > 0 && (
                           <span className="hidden sm:inline-block text-xs font-mono text-zinc-400 tabular-nums">
-                            {Math.round(itemDuration)}s
+                            {formatTime(itemDuration)}
                           </span>
                         )}
 
