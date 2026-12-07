@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Download, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import type { LessonRecord } from '../types';
 
 interface SidebarProps {
   lessons: LessonRecord[];
   selectedLessonId: string | null;
   isLoading: boolean;
+  isImporting: boolean;
   isOpen: boolean;
   isDesktopOpen: boolean;
   searchQuery: string;
@@ -13,6 +14,8 @@ interface SidebarProps {
   onSelectLesson: (lesson: LessonRecord) => void;
   onNewLesson: () => void;
   onRefresh: () => void;
+  onExportLessons: () => void;
+  onImportLessons: (file: File) => void;
   onDeleteLesson: (id: string) => void;
   onClose: () => void;
 }
@@ -21,6 +24,7 @@ export function Sidebar({
   lessons,
   selectedLessonId,
   isLoading,
+  isImporting,
   isOpen,
   isDesktopOpen,
   searchQuery,
@@ -28,10 +32,13 @@ export function Sidebar({
   onSelectLesson,
   onNewLesson,
   onRefresh,
+  onExportLessons,
+  onImportLessons,
   onDeleteLesson,
   onClose,
 }: SidebarProps) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -224,9 +231,44 @@ export function Sidebar({
         </div>
 
         {/* Footer Sidebar */}
-        <div className="px-3.5 py-2 bg-zinc-50 text-xs text-zinc-500 flex items-center justify-between border-t border-zinc-200 shrink-0">
-          <span>Saved</span>
-          <span className="tabular-nums font-medium text-zinc-700">
+        <div className="px-2.5 py-2 bg-zinc-50 text-xs text-zinc-500 flex items-center justify-between gap-2 border-t border-zinc-200 shrink-0">
+          <div className="flex items-center gap-1">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) {
+                  onImportLessons(file);
+                }
+              }}
+            />
+            <button
+              type="button"
+              onClick={onExportLessons}
+              disabled={lessons.length === 0}
+              title="Export all lessons to JSON"
+              className="h-7 px-2 inline-flex items-center gap-1 rounded-md text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/70 disabled:opacity-40 disabled:pointer-events-none transition-colors duration-150 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>Export</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isImporting}
+              title="Import lessons from JSON"
+              className="h-7 px-2 inline-flex items-center gap-1 rounded-md text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/70 disabled:opacity-40 disabled:pointer-events-none transition-colors duration-150 cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5 shrink-0" />
+              <span>{isImporting ? 'Importing...' : 'Import'}</span>
+            </button>
+          </div>
+
+          <span className="tabular-nums font-medium text-zinc-600 pr-1">
             {lessons.length} {lessons.length === 1 ? 'lesson' : 'lessons'}
           </span>
         </div>

@@ -12,6 +12,7 @@ import {
   fetchYouTubeTitle,
   saveLessonApi,
 } from './lib/api';
+import { buildBackupJson, parseImportedLessons } from './lib/lessonBackup';
 import { buildLessonId } from './lib/lessonId';
 import { formatTimelineToText, getEffectiveEnd } from './lib/timelineParser';
 import { extractYouTubeVideoId, toCanonicalYouTubeUrl } from './lib/youtube';
@@ -74,6 +75,7 @@ export function App() {
   const [isDirty, setIsDirty] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>('pause');
   const [searchQuery, setSearchQuery] = useState('');
@@ -228,6 +230,71 @@ export function App() {
       setIsSaving(false);
     }
   }, [lessons]);
+
+  const handleExportLessons = useCallback(() => {
+    if (lessons.length === 0) return;
+    const json = buildBackupJson(lessons);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `yt-listening-timeline-backup-${dateStamp}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setToast({
+      kind: 'success',
+      text: `Exported ${lessons.length} ${lessons.length === 1 ? 'lesson' : 'lessons'}`,
+    });
+  }, [lessons]);
+
+  const handleImportLessons = useCallback(
+    async (file: File) => {
+      setIsImporting(true);
+      try {
+        const rawText = await file.text();
+        const incoming = parseImportedLessons(rawText);
+
+        let updatedLessons = [...lessons];
+        for (const item of incoming) {
+          const existingByVideo = updatedLessons.find((l) => l.videoId === item.videoId);
+          const payload: LessonRecord = {
+            ...item,
+            id: existingByVideo ? existingByVideo.id : item.id,
+          };
+          const saved = await saveLessonApi(payload);
+          const existingIdx = updatedLessons.findIndex((l) => l.id === saved.id);
+          if (existingIdx >= 0) {
+            updatedLessons[existingIdx] = saved;
+          } else {
+            updatedLessons.unshift(saved);
+          }
+        }
+
+        const sorted = sortLessonsDesc(updatedLessons);
+        setLessons(sorted);
+        if (!draftRef.current.isSavedOnDisk && !draftRef.current.url.trim() && sorted.length > 0) {
+          setDraft(lessonToDraft(sorted[0]));
+          setIsDirty(false);
+          setActiveIndex(null);
+        }
+        setToast({
+          kind: 'success',
+          text: `Imported ${incoming.length} ${incoming.length === 1 ? 'lesson' : 'lessons'}`,
+        });
+      } catch (err) {
+        setToast({
+          kind: 'error',
+          text: err instanceof Error ? err.message : 'Failed to import lessons',
+        });
+      } finally {
+        setIsImporting(false);
+      }
+    },
+    [lessons]
+  );
 
   const handleDeleteLesson = useCallback(
     async (id: string) => {
@@ -412,6 +479,7 @@ export function App() {
           lessons={lessons}
           selectedLessonId={draft.id}
           isLoading={isLoading}
+          isImporting={isImporting}
           isOpen={isSidebarOpen}
           isDesktopOpen={isDesktopSidebarOpen}
           searchQuery={searchQuery}
@@ -419,6 +487,8 @@ export function App() {
           onSelectLesson={handleSelectLesson}
           onNewLesson={handleNewLesson}
           onRefresh={() => void loadLibrary(false)}
+          onExportLessons={handleExportLessons}
+          onImportLessons={(file) => void handleImportLessons(file)}
           onDeleteLesson={(id) => void handleDeleteLesson(id)}
           onClose={() => setIsSidebarOpen(false)}
         />
