@@ -8,5 +8,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+.dev.vars
+.wrangler
+kv-bulk.json
 data/*
 !data/.gitkeep
