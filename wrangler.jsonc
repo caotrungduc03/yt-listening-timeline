@@ -1,5 +1,4 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "yt-listening-timeline",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
@@ -15,7 +14,7 @@
   "kv_namespaces": [
     {
       "binding": "LESSONS_KV",
-      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+      "id": "2d5dff6a2e974439b726798291f56d5e"
     }
   ],
   "vars": {
