@@ -36,6 +36,18 @@ function jsonResponse(payload: unknown, status = 200): Response {
   });
 }
 
+function constantTimeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const bufA = encoder.encode(a);
+  const bufB = encoder.encode(b);
+  const maxLen = Math.max(bufA.length, bufB.length);
+  let diff = bufA.length ^ bufB.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (bufA[i] ?? 0) ^ (bufB[i] ?? 0);
+  }
+  return diff === 0;
+}
+
 function isAuthorized(request: Request, env: Env): boolean {
   const secret = env.ADMIN_PASSWORD?.trim();
   if (!secret) {
@@ -44,7 +56,7 @@ function isAuthorized(request: Request, env: Env): boolean {
   }
   const authHeader = request.headers.get('Authorization') || '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  return token === secret;
+  return constantTimeEqual(token, secret);
 }
 
 async function listLessonsFromKV(kv: KVNamespace): Promise<LessonRecord[]> {

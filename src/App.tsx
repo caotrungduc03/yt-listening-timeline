@@ -2,15 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, X, XCircle } from 'lucide-react';
 import { LessonHeader } from './components/LessonHeader';
 import { PlayerPanel } from './components/PlayerPanel';
+import { PasswordGate } from './components/PasswordGate';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { Sidebar } from './components/Sidebar';
 import { TimelinePanel } from './components/TimelinePanel';
 import { useYouTubePlayer } from './hooks/useYouTubePlayer';
 import {
+  AuthRequiredError,
   deleteLessonApi,
   fetchLessons,
   fetchYouTubeTitle,
   saveLessonApi,
+  setStoredAuthToken,
 } from './lib/api';
 import { buildLessonId } from './lib/lessonId';
 import { formatTimelineToText, getEffectiveEnd } from './lib/timelineParser';
@@ -73,6 +76,9 @@ export function App() {
   const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
   const [isDirty, setIsDirty] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [authState, setAuthState] = useState<'checking' | 'locked' | 'authenticated'>('checking');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isUnlocking, setIsUnlocking] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>('pause');
@@ -118,6 +124,8 @@ export function App() {
       const loaded = await fetchLessons();
       const sorted = sortLessonsDesc(loaded);
       setLessons(sorted);
+      setAuthState('authenticated');
+      setAuthError(null);
       if (selectFirstIfEmptyDraft) {
         if (sorted.length > 0) {
           setDraft(lessonToDraft(sorted[0]));
@@ -128,12 +136,44 @@ export function App() {
         setActiveIndex(null);
       }
     } catch (err) {
+      if (err instanceof AuthRequiredError) {
+        setAuthState('locked');
+        return;
+      }
+      setAuthState('authenticated');
       setToast({
         kind: 'error',
         text: err instanceof Error ? err.message : 'Unable to read data/ directory',
       });
     } finally {
       setIsLoading(false);
+    }
+  }, []);
+
+  const handleUnlock = useCallback(async (password: string) => {
+    setIsUnlocking(true);
+    setAuthError(null);
+    setStoredAuthToken(password);
+    try {
+      const loaded = await fetchLessons();
+      const sorted = sortLessonsDesc(loaded);
+      setLessons(sorted);
+      if (sorted.length > 0) {
+        setDraft(lessonToDraft(sorted[0]));
+      } else {
+        setDraft(createEmptyDraft());
+      }
+      setIsDirty(false);
+      setActiveIndex(null);
+      setAuthState('authenticated');
+    } catch (err) {
+      if (err instanceof AuthRequiredError) {
+        setAuthError('Incorrect password');
+      } else {
+        setAuthError(err instanceof Error ? err.message : 'Failed to verify password');
+      }
+    } finally {
+      setIsUnlocking(false);
     }
   }, []);
 
@@ -220,6 +260,11 @@ export function App() {
       setIsDirty(false);
       setToast({ kind: 'success', text: `Saved "${saved.title}"` });
     } catch (err) {
+      if (err instanceof AuthRequiredError) {
+        setAuthState('locked');
+        setAuthError('Session expired. Please enter your password again.');
+        return;
+      }
       setToast({
         kind: 'error',
         text: err instanceof Error ? err.message : 'Failed to save lesson',
@@ -248,6 +293,11 @@ export function App() {
         });
         setToast({ kind: 'success', text: 'Lesson deleted' });
       } catch (err) {
+        if (err instanceof AuthRequiredError) {
+          setAuthState('locked');
+          setAuthError('Session expired. Please enter your password again.');
+          return;
+        }
         setToast({
           kind: 'error',
           text: err instanceof Error ? err.message : 'Failed to delete lesson',
@@ -404,6 +454,24 @@ export function App() {
       setIsSidebarOpen((prev) => !prev);
     }
   }, []);
+
+  if (authState === 'checking') {
+    return (
+      <div className="min-h-screen bg-zinc-100 flex items-center justify-center text-sm text-zinc-500">
+        Loading...
+      </div>
+    );
+  }
+
+  if (authState === 'locked') {
+    return (
+      <PasswordGate
+        isSubmitting={isUnlocking}
+        error={authError}
+        onSubmit={(password) => void handleUnlock(password)}
+      />
+    );
+  }
 
   return (
     <div className="h-dvh flex flex-col bg-zinc-100 text-zinc-900 overflow-hidden">
