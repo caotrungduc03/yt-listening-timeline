@@ -1,41 +1,73 @@
-# YT Listening Timeline — Luyện nghe tiếng Anh theo câu
+# YT Listening Timeline — Sentence-by-Sentence English Listening Practice
 
-Ứng dụng web chạy local giúp nhúng video/audio tiếng Anh từ YouTube, dán timeline các câu có sẵn để bấm nghe đúng từng câu, lặp lại câu, điều chỉnh tốc độ và lưu trực tiếp thành các file `.json` trong thư mục `data/`.
+A web app for embedding YouTube videos/audio, pasting structured listening timelines, playing and looping individual sentences, adjusting playback speed, and saving lessons.
 
-## Công nghệ sử dụng
+## Tech Stack
 
 - **pnpm** + **Vite** + **React** + **TypeScript** + **Tailwind CSS** + **Vitest**
-- **Vite local middleware** (`server/localDataPlugin.ts`) đọc/ghi trực tiếp file `.json` trong `data/` (không cần backend tách rời hay cấp quyền trình duyệt).
+- **Local dev:** Vite middleware ([`server/localDataPlugin.ts`](server/localDataPlugin.ts)) reading/writing `.json` files directly in `data/`.
+- **Production:** **Cloudflare Workers + Cloudflare KV** ([`worker/index.ts`](worker/index.ts), [`wrangler.jsonc`](wrangler.jsonc)).
 
-## Cài đặt & Chạy local
+## Setup & Local Development
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Mở trình duyệt tại địa chỉ Vite hiển thị (mặc định `http://localhost:5173`).
+Open the URL shown by Vite (default: `http://localhost:5173`).
 
-Các lệnh kiểm tra:
+Verification commands:
 
 ```bash
+pnpm typecheck
 pnpm test
-pnpm run build
+pnpm test:watch
+pnpm build
 ```
 
-## Lưu trữ dữ liệu (`data/*.json`)
+## Deploy to Cloudflare Workers & KV
 
-- Mỗi bài học được lưu thành 1 file `data/<id>.json`.
-- Khi dán lại link YouTube đã từng lưu, giao diện sẽ báo trùng và cho mở nhanh bản đã lưu.
-- Video YouTube cần để chế độ **Công khai (Public)** hoặc **Không công khai (Unlisted)** và bật cho phép nhúng (Embed). Video **Riêng tư (Private)** sẽ bị YouTube chặn phát trên web ngoài.
+1. **Create a KV Namespace:**
+   ```bash
+   pnpm exec wrangler kv namespace create LESSONS_KV
+   ```
+   Copy the generated `id` into `kv_namespaces[0].id` in [`wrangler.jsonc`](wrangler.jsonc).
 
-## Phím tắt luyện nghe
+2. **Migrate existing `data/*.json` files to KV (optional):**
+   ```bash
+   pnpm cf:export-kv
+   pnpm exec wrangler kv bulk put --binding=LESSONS_KV kv-bulk.json
+   ```
 
-| Phím | Chức năng |
+3. **Environment Variables & Secrets:**
+   - **Local `wrangler dev`:** copy `.env.example` to `.env` and run `pnpm worker:dev` (loads `.env` via `wrangler dev --env-file .env`).
+   - **Production (CLI):** set non-sensitive variables under `vars` in [`wrangler.jsonc`](wrangler.jsonc), and set secrets via:
+     ```bash
+     pnpm worker:secrets
+     ```
+   - **Production (Cloudflare Dashboard):**
+     - `ADMIN_PASSWORD` belongs under **Settings → Variables and Secrets → Runtime variables and secrets** (configured as a **Secret**).
+     - Do **not** place `ADMIN_PASSWORD` under **Build → Variables and secrets** (that section is only for build-time variables such as `PNPM_VERSION`).
+   - Recommended: enable **Cloudflare Access (Zero Trust)** on your domain to restrict access to your email only (no `ADMIN_PASSWORD` needed).
+
+4. **Manual or Automatic Deployment & Logs:**
+   - Manual deploy: `pnpm worker:deploy`
+   - Tail production logs: `pnpm worker:logs`
+   - Automatic deploy: Connect your GitHub repository to **Cloudflare Workers & Pages** in the Dashboard (Build command: `pnpm build`, Deploy command: `pnpm exec wrangler deploy`).
+
+## Data & YouTube Notes
+
+- Pasting a YouTube link that has already been saved will warn you and offer to open the existing lesson.
+- YouTube videos must be **Public** or **Unlisted** with **Allow embedding** enabled. **Private** videos cannot be played on external websites.
+
+## Keyboard Shortcuts
+
+| Key | Action |
 | --- | --- |
-| `Space` | Phát / Tạm dừng (tự phát lại câu nếu đang dừng ở cuối câu) |
-| `R` | Nghe lại câu đang chọn |
-| `←` / `→` | Tua lùi / tới 3 giây (`Shift + ←/→`: ±5 giây) |
-| `↑` / `↓` | Chuyển và phát câu trước / câu sau |
-| `L` | Bật / tắt chế độ Lặp lại câu |
-| `Ctrl + S` | Lưu bài hiện tại xuống `data/<id>.json` |
+| `Space` | Play / Pause (replays the current sentence if paused at its end) |
+| `R` | Replay the selected sentence |
+| `←` / `→` | Seek backward / forward 3 seconds (`Shift + ←/→`: ±5 seconds) |
+| `↑` / `↓` | Select and play the previous / next sentence |
+| `L` | Toggle sentence loop mode |
+| `Ctrl + S` | Save the current lesson |
