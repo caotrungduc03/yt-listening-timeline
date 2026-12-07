@@ -21,6 +21,7 @@ export interface Env {
   ASSETS: AssetsFetcher;
   LESSONS_KV: KVNamespace;
   APP_ENV?: string;
+  ADMIN_USERNAME?: string;
   ADMIN_PASSWORD?: string;
 }
 
@@ -32,8 +33,40 @@ function jsonResponse(payload: unknown, status = 200): Response {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
     },
   });
+}
+
+function basicAuthChallenge(): Response {
+  return new Response('Authentication required', {
+    status: 401,
+    headers: {
+      'WWW-Authenticate': 'Basic realm="YT Listening Timeline", charset="UTF-8"',
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+function decodeBasicCredentials(
+  authHeader: string
+): { username: string; password: string } | null {
+  if (!authHeader.startsWith('Basic ')) return null;
+  const encoded = authHeader.slice(6).trim();
+  try {
+    const binary = atob(encoded);
+    const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+    const decoded = new TextDecoder().decode(bytes);
+    const colonIdx = decoded.indexOf(':');
+    if (colonIdx === -1) return null;
+    return {
+      username: decoded.slice(0, colonIdx),
+      password: decoded.slice(colonIdx + 1),
+    };
+  } catch {
+    return null;
+  }
 }
 
 function constantTimeEqual(a: string, b: string): boolean {
@@ -49,14 +82,24 @@ function constantTimeEqual(a: string, b: string): boolean {
 }
 
 function isAuthorized(request: Request, env: Env): boolean {
-  const secret = env.ADMIN_PASSWORD?.trim();
-  if (!secret) {
-    // Rely on Cloudflare Access when ADMIN_PASSWORD is not configured.
+  const expectedUsername = env.ADMIN_USERNAME?.trim() || '';
+  const expectedPassword = env.ADMIN_PASSWORD?.trim() || '';
+  if (!expectedUsername && !expectedPassword) {
+    // Rely on Cloudflare Access when auth variables are not configured.
     return true;
   }
   const authHeader = request.headers.get('Authorization') || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  return constantTimeEqual(token, secret);
+  const creds = decodeBasicCredentials(authHeader);
+  if (!creds) {
+    return false;
+  }
+  const usernameOk = expectedUsername
+    ? constantTimeEqual(creds.username, expectedUsername)
+    : creds.username.trim().length > 0;
+  const passwordOk = expectedPassword
+    ? constantTimeEqual(creds.password, expectedPassword)
+    : true;
+  return usernameOk && passwordOk;
 }
 
 async function listLessonsFromKV(kv: KVNamespace): Promise<LessonRecord[]> {
@@ -195,6 +238,10 @@ export default {
         console.error('[worker] Unexpected error:', err);
         return jsonResponse({ error: 'Server error while processing data' }, 500);
       }
+    }
+
+    if (!isAuthorized(request, env)) {
+      return basicAuthChallenge();
     }
 
     return env.ASSETS.fetch(request);

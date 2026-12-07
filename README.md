@@ -45,11 +45,12 @@ pnpm build
    - **Production (CLI):** set non-sensitive variables under `vars` in [`wrangler.jsonc`](wrangler.jsonc), and set secrets via:
      ```bash
      pnpm worker:secrets
+     pnpm exec wrangler secret put ADMIN_USERNAME
      ```
    - **Production (Cloudflare Dashboard):**
-     - `ADMIN_PASSWORD` belongs under **Settings → Variables and Secrets → Runtime variables and secrets** (configured as a **Secret**).
-     - Do **not** place `ADMIN_PASSWORD` under **Build → Variables and secrets** (that section is only for build-time variables such as `PNPM_VERSION`).
-   - Recommended: enable **Cloudflare Access (Zero Trust)** on your domain to restrict access to your email only (no `ADMIN_PASSWORD` needed).
+     - `ADMIN_USERNAME` and `ADMIN_PASSWORD` belong under **Settings → Variables and Secrets → Runtime variables and secrets** (configured as **Secrets**), enabling the browser's built-in HTTP Basic Auth prompt across the entire domain.
+     - Do **not** place `ADMIN_USERNAME` or `ADMIN_PASSWORD` under **Build → Variables and secrets** (that section is only for build-time variables such as `PNPM_VERSION`).
+   - Recommended: alternatively, enable **Cloudflare Access (Zero Trust)** on your domain to restrict access to your email only (no `ADMIN_USERNAME` / `ADMIN_PASSWORD` needed).
 
 4. **Manual or Automatic Deployment & Logs:**
    - Manual deploy: `pnpm worker:deploy`
